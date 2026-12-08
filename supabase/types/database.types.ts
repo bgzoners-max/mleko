@@ -832,7 +832,7 @@ isOneToOne: false
                   ]
                 },"product_listing_autoflags": {
                   Row: {
-                    "category": string | null,"cross_category_duplicates": number | null,"has_issues": boolean | null,"issues": (string)[] | null,"missing_image": boolean | null,"missing_origin": boolean | null,"missing_pickup": boolean | null,"missing_shelf_life": boolean | null,"name": string | null,"normalized_category": string | null,"normalized_name": string | null,"product_id": string | null,"same_category_duplicates": number | null,"seller_id": string | null
+                    "category": string,"cross_category_duplicates": number | null,"has_issues": boolean | null,"issues": (string)[] | null,"missing_image": boolean | null,"missing_origin": boolean | null,"missing_pickup": boolean | null,"missing_shelf_life": boolean | null,"name": string,"normalized_category": string | null,"normalized_name": string | null,"product_id": string,"same_category_duplicates": number | null,"seller_id": string
                   }
                   ComputedFields: never
                   Relationships: [
@@ -840,7 +840,7 @@ isOneToOne: false
                   ]
                 },"products_with_ratings": {
                   Row: {
-                    "available_kg": number | null,"available_now": boolean | null,"avg_rating": number | null,"category": string | null,"created_at": string | null,"delivery_mode": string | null,"description": string | null,"id": string | null,"image_urls": (string)[] | null,"is_domestic": boolean | null,"location": string | null,"min_order_kg": number | null,"name": string | null,"order_count": number | null,"order_step": number | null,"pickup_options": (string)[] | null,"price_per_kg": number | null,"review_count": number | null,"seller_id": string | null,"seller_is_verified": boolean | null,"unit_type": string | null,"variants": Json | null
+                    "available_kg": number | null,"available_now": boolean | null,"avg_rating": number | null,"category": string,"created_at": string | null,"delivery_mode": string,"description": string | null,"id": string,"image_urls": (string)[] | null,"is_domestic": boolean | null,"location": string,"min_order_kg": number | null,"name": string,"order_count": number | null,"order_step": number,"pickup_options": (string)[] | null,"price_per_kg": number,"review_count": number | null,"seller_id": string,"seller_is_verified": boolean | null,"unit_type": string,"variants": NonNullable<Json>
                   }
                   ComputedFields: never
                   Relationships: [
@@ -848,7 +848,7 @@ isOneToOne: false
                   ]
                 },"public_classified_ads": {
                   Row: {
-                    "attributes": Json | null,"call_clicks_count": number | null,"category_id": string | null,"city": string | null,"condition": string | null,"created_at": string | null,"currency": string | null,"description": string | null,"favorites_count": number | null,"featured_until": string | null,"id": string | null,"images": (string)[] | null,"is_featured": boolean | null,"is_urgent": boolean | null,"last_view_at": string | null,"phone": string | null,"phone_public": boolean | null,"price": number | null,"price_type": string | null,"reports_count": number | null,"seller_type": string | null,"shares_count": number | null,"status": string | null,"title": string | null,"updated_at": string | null,"user_id": string | null,"views_count": number | null
+                    "attributes": NonNullable<Json>,"call_clicks_count": number,"category_id": string,"city": string,"condition": string,"created_at": string,"currency": string,"description": string,"favorites_count": number,"featured_until": string | null,"id": string,"images": (string)[],"is_featured": boolean,"is_urgent": boolean,"last_view_at": string | null,"phone": string | null,"phone_public": boolean,"price": number,"price_type": string,"reports_count": number,"seller_type": string,"shares_count": number,"status": string,"title": string,"updated_at": string,"user_id": string,"views_count": number
                   }
                   ComputedFields: never
                   Insert: {
@@ -880,7 +880,7 @@ isOneToOne: false
                   ]
                 },"public_profiles": {
                   Row: {
-                    "address": string | null,"bpg": string | null,"bpg_masked": string | null,"city": string | null,"created_at": string | null,"display_name": string | null,"email": string | null,"farm_gallery_urls": (string)[] | null,"farm_name": string | null,"has_registered_entity": boolean | null,"id": string | null,"is_admin": boolean | null,"is_guest": boolean | null,"is_verified": boolean | null,"lat": number | null,"legal_liability_accepted_at": string | null,"legal_type": string | null,"lng": number | null,"location": string | null,"phone": string | null,"phone_public": boolean | null,"pib": string | null,"postal_code": string | null,"profile_image_url": string | null,"role": string | null,"seller_quick_replies": (string)[] | null,"seller_story": string | null,"seller_tags": (string)[] | null
+                    "address": string | null,"bpg": string | null,"bpg_masked": string | null,"city": string | null,"created_at": string | null,"display_name": string | null,"email": string | null,"farm_gallery_urls": (string)[] | null,"farm_name": string | null,"has_registered_entity": boolean | null,"id": string,"is_admin": boolean,"is_guest": boolean | null,"is_verified": boolean | null,"lat": number | null,"legal_liability_accepted_at": string | null,"legal_type": string | null,"lng": number | null,"location": string | null,"phone": string | null,"phone_public": boolean,"pib": string | null,"postal_code": string | null,"profile_image_url": string | null,"role": string | null,"seller_quick_replies": (string)[] | null,"seller_story": string | null,"seller_tags": (string)[] | null
                   }
                   ComputedFields: never
                   Insert: {
@@ -1055,8 +1055,8 @@ isOneToOne: false
 "farm_gallery_urls": (string)[] | null,
 "farm_name": string | null,
 "has_registered_entity": boolean | null,
-"id": string | null,
-"is_admin": boolean | null,
+"id": string,
+"is_admin": boolean,
 "is_guest": boolean | null,
 "is_verified": boolean | null,
 "lat": number | null,
@@ -1065,7 +1065,7 @@ isOneToOne: false
 "lng": number | null,
 "location": string | null,
 "phone": string | null,
-"phone_public": boolean | null,
+"phone_public": boolean,
 "pib": string | null,
 "postal_code": string | null,
 "profile_image_url": string | null,
@@ -1119,25 +1119,25 @@ isOneToOne: false
               "available_kg": number | null,
 "available_now": boolean | null,
 "avg_rating": number | null,
-"category": string | null,
+"category": string,
 "created_at": string | null,
-"delivery_mode": string | null,
+"delivery_mode": string,
 "description": string | null,
-"id": string | null,
+"id": string,
 "image_urls": (string)[] | null,
 "is_domestic": boolean | null,
-"location": string | null,
+"location": string,
 "min_order_kg": number | null,
-"name": string | null,
+"name": string,
 "order_count": number | null,
-"order_step": number | null,
+"order_step": number,
 "pickup_options": (string)[] | null,
-"price_per_kg": number | null,
+"price_per_kg": number,
 "review_count": number | null,
-"seller_id": string | null,
+"seller_id": string,
 "seller_is_verified": boolean | null,
-"unit_type": string | null,
-"variants": Json | null
+"unit_type": string,
+"variants": NonNullable<Json>
             }[]
                           SetofOptions: {
         from: "*"
@@ -1153,25 +1153,25 @@ isOneToOne: false
               "available_kg": number | null,
 "available_now": boolean | null,
 "avg_rating": number | null,
-"category": string | null,
+"category": string,
 "created_at": string | null,
-"delivery_mode": string | null,
+"delivery_mode": string,
 "description": string | null,
-"id": string | null,
+"id": string,
 "image_urls": (string)[] | null,
 "is_domestic": boolean | null,
-"location": string | null,
+"location": string,
 "min_order_kg": number | null,
-"name": string | null,
+"name": string,
 "order_count": number | null,
-"order_step": number | null,
+"order_step": number,
 "pickup_options": (string)[] | null,
-"price_per_kg": number | null,
+"price_per_kg": number,
 "review_count": number | null,
-"seller_id": string | null,
+"seller_id": string,
 "seller_is_verified": boolean | null,
-"unit_type": string | null,
-"variants": Json | null
+"unit_type": string,
+"variants": NonNullable<Json>
             }[]
                           SetofOptions: {
         from: "*"
@@ -1264,25 +1264,25 @@ isOneToOne: false
               "available_kg": number | null,
 "available_now": boolean | null,
 "avg_rating": number | null,
-"category": string | null,
+"category": string,
 "created_at": string | null,
-"delivery_mode": string | null,
+"delivery_mode": string,
 "description": string | null,
-"id": string | null,
+"id": string,
 "image_urls": (string)[] | null,
 "is_domestic": boolean | null,
-"location": string | null,
+"location": string,
 "min_order_kg": number | null,
-"name": string | null,
+"name": string,
 "order_count": number | null,
-"order_step": number | null,
+"order_step": number,
 "pickup_options": (string)[] | null,
-"price_per_kg": number | null,
+"price_per_kg": number,
 "review_count": number | null,
-"seller_id": string | null,
+"seller_id": string,
 "seller_is_verified": boolean | null,
-"unit_type": string | null,
-"variants": Json | null
+"unit_type": string,
+"variants": NonNullable<Json>
             }[]
                           SetofOptions: {
         from: "*"

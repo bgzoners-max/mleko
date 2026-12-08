@@ -1,9 +1,9 @@
 # Projekat: Mleko
-Poslednji put generisano: 2026-11-16T07:38:56.014812
+Poslednji put generisano: 2026-12-08T12:09:11.550994
 
 ## Status
-- **Test fajlovi**: 162
-- **Pokrivenost koda (Coverage)**: 43.31%
-- **Broj SQL migracija**: 247
+- **Test fajlovi**: 168
+- **Pokrivenost koda (Coverage)**: 45.24%
+- **Broj SQL migracija**: 256
 
 Ovaj fajl je auto-generisan.
