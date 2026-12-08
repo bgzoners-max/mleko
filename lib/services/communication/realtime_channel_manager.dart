@@ -109,7 +109,10 @@ class RealtimeChannelManager {
     for (final entry in list) {
       try {
         await client.removeChannel(entry.channel);
-      } catch (_) {}
+      } catch (e) {
+        LoggerService.warning('Failed to remove realtime channel during releaseAll',
+            extra: {'channel': entry.name, 'error': e.toString()});
+      }
     }
   }
 }

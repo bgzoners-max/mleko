@@ -4,6 +4,7 @@ import '../core/logger_service.dart';
 
 import '../../models/user_model.dart';
 import '../../models/app_error.dart';
+import '../../utils/email_validator.dart';
 import '../communication/push_service.dart';
 import 'users_service.dart';
 
@@ -130,7 +131,7 @@ class AuthService {
     String? location,
   }) async {
     final trimmedEmail = email.trim();
-    if (trimmedEmail.isEmpty || !trimmedEmail.contains('@') || !trimmedEmail.contains('.')) {
+    if (!EmailValidator.isValid(trimmedEmail)) {
       throw AppError(
         message: 'Invalid email address',
         userMessage: 'Unesite ispravnu email adresu.',

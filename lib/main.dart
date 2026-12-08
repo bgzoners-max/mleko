@@ -299,6 +299,10 @@ Future<void> bootstrapApp() async {
     );
   }
   final cartProvider = CartProvider(productsService: productsService);
+  // Flush keširanih izmena korpe pri prelasku aplikacije u background/hidden:
+  // `_scheduleSave()` debounce od 100 ms inače znači da poslednja mutacija
+  // korpe nestaje ako korisnik odmah zatvori aplikaciju ili tab.
+  AppLifecycleListener(onHide: () => unawaited(cartProvider.flush()));
   final categoriesProvider = CategoriesProvider(service: supabaseService);
   final favoritesProvider = FavoritesProvider();
   final locationProvider = LocationProvider();

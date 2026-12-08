@@ -491,7 +491,16 @@ class _AddEditProductScreenState extends State<AddEditProductScreen> {
             legalLiabilityAcceptedAt: DateTime.now().toUtc(),
           );
           await appState.refreshUser();
-        } catch (_) {}
+        } catch (e, st) {
+          // Pravno prihvaranje odgovornosti ne sme tiho da se izgubi:
+          // proizvod je već objavljen, pa grešku logujemo sa punim kontekstom
+          // radi dijagnostike i eventualnog ručnog backfill-a profila.
+          LoggerService.error(
+            'Failed to persist legalLiabilityAcceptedAt after first publish',
+            e,
+            stackTrace: st,
+          );
+        }
       }
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(

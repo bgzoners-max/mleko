@@ -3,6 +3,24 @@
 Sve značajne promene na projektu **Domaći Market** (`mleko`) dokumentuju se u ovom fajlu.
 Format prati [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [Nepotpisano] - 2026-12-08 — Bezbednosna revizija baze (profiles.role, products INSERT)
+
+### Security & Hardening
+- **`profiles.role` input normalizacija** (`20261208100000_profile_role_input_normalization.sql`): `handle_new_user()` sada normalizuje `role` iz signup/OAuth metapodataka — nevalidna vrednost (npr. `role:'admin'` poslata direktno na GoTrue API) više ne obara CHECK constraint i celu registraciju, nego se mapira na `'buyer'`. `protect_profile_sensitive_columns()` dobija defense-in-depth normalizaciju na INSERT i UPDATE putanji. Legitimna UI promena moda `buyer <-> seller` ostaje dozvoljena; admin status i dalje čuva zaštićena kolona `is_admin`.
+- **`products` INSERT zahteva seller status** (`20261208110000_products_insert_requires_seller.sql`): polisa "Authenticated users can create products" sada zahteva `profiles.role = 'seller'`, čime direktan PostgREST INSERT više ne može da zaobiđe becoming-seller tok (ranije enforced isključivo klijentskim router guard-om). UI tok ostaje identičan.
+
+### Changed
+- **`ProductCacheService` higijena disk keša**: novo `removeExpiredDiskEntries()` (i jednom-po-sesiji `ensureSessionDiskCleanup()` hook na read putanji) uklanja istekle i korumpirane `mleko_cache_*` zapise — dotad su zapisi pretrage koje niko više ne pročita ostajali u `SharedPreferences` zauvek. `searchKey` je sada case-insensitive sa kolapsom razmaka (`Med i sir` ≡ `med_i_sir`), čime se deli isti keš unos.
+- **Flush korpe pri background**: `AppLifecycleListener(onHide:)` u bootstrapu forsira `CartProvider.flush()` — 100 ms debounce prozor više ne gubi poslednju mutaciju korpe pri brzom gašenju aplikacija/tab-a.
+- **Upload rate limiting** (`functions/api/upload.ts`): per-user sliding window (20 POST / 5 min, in-isolate best-effort — globalne kvote zahtevaju KV binding) sa 429 odgovorom; DELETE ostaje nelimitiran.
+- **Centralizovana email validacija**: novi `lib/utils/email_validator.dart` koriste `AuthService.registerWithEmail` i `RegisterForm` (uklonjen privatni duplikat regexa u formi).
+
+### Fixed
+- **Tihi `catch (_) {}` blokovi** (8 fajlova, 17 lokacija): svi sada loguju preko `LoggerService`. Najznačajnije: `add_edit_product_screen` (pravno prihvaranje odgovornosti nakon prvog objavljivanja), `secure_local_storage` (neuspeh čuvanja sesije = tihi gubitak sesije pri restartu), `cart_provider` (korumpiran korpa-JSON se tiho briše), `auth_session_provider` (guest cleanup), `analytics_service` (5×), `realtime_channel_manager`/`unread_notifications_provider`/`favorite_farms_list` (removeChannel).
+- **`CartProvider` dispose-sigurnost**: svih 11 golih `notifyListeners()` poziva posle `await`-ova zamenjeno sa `_safeNotifyListeners()` — eliminisan rizik „used after dispose" pri brzom dispose-u tokom async operacija.
+- **`auth-confirm.ts`**: uklonjen mrtav `GET` export koji je pozivao `handleAuthConfirm` bez `env`-a (u Workers runtime-u bi uvek vraćao „konfiguracija nije dostupna").
+- **`AppState.dispose`**: uklonjen dupli `ChatService().cleanUp()` poziv (`AuthSessionProvider.dispose` već vrši cleanup sa logovanjem).
+
 ## [1.1.7+17] - 2026-11-15
 
 ### Added

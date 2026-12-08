@@ -1,6 +1,8 @@
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'logger_service.dart';
+
 /// Bezbedno čuvanje Supabase sesije (access + refresh token) u
 /// `flutter_secure_storage` umesto podrazumevanog `SharedPreferences`
 /// (plaintext na mobilnim uređajima) ili `localStorage` (web).
@@ -52,13 +54,25 @@ class SecureLocalStorage extends LocalStorage {
   Future<void> removePersistedSession() async {
     try {
       await _storage.delete(key: persistSessionKey);
-    } catch (_) {}
+    } catch (e) {
+      LoggerService.warning(
+        'Failed to remove persisted Supabase session',
+        extra: {'error': e.toString()},
+      );
+    }
   }
 
   @override
   Future<void> persistSession(String persistSessionString) async {
     try {
       await _storage.write(key: persistSessionKey, value: persistSessionString);
-    } catch (_) {}
+    } catch (e) {
+      // Tihi kvar ovde znači da korisnik neobjašnjivo gubi sesiju pri
+      // restartu aplikacije — obavezno logovati radi dijagnostike.
+      LoggerService.warning(
+        'Failed to persist Supabase session to secure storage',
+        extra: {'error': e.toString()},
+      );
+    }
   }
 }

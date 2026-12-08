@@ -80,7 +80,9 @@ class UnreadNotificationsProvider extends ChangeNotifier {
     if (_channel != null) {
       try {
         Supabase.instance.client.removeChannel(_channel!);
-      } catch (_) {}
+      } catch (e) {
+        LoggerService.debug('removeChannel failed on unbind', extra: {'error': e.toString()});
+      }
     }
     _channel = null;
     if (_unreadCount != 0) {
@@ -195,7 +197,9 @@ class UnreadNotificationsProvider extends ChangeNotifier {
     if (_channel != null) {
       try {
         Supabase.instance.client.removeChannel(_channel!);
-      } catch (_) {}
+      } catch (e) {
+        LoggerService.debug('removeChannel failed on dispose', extra: {'error': e.toString()});
+      }
       _channel = null;
     }
     super.dispose();

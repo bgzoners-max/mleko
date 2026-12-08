@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 
 import '../../models/app_error.dart';
 import '../../providers/app_state.dart';
+import '../../utils/email_validator.dart';
 import '../error_dialog.dart';
 import 'google_auth_button.dart';
 
@@ -39,8 +40,6 @@ class _RegisterFormState extends State<RegisterForm> {
   final Map<String, bool> _checkedPhones = {};
   String? _submitError;
 
-  static final _emailRegex = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
-
   @override
   void initState() {
     super.initState();
@@ -68,7 +67,7 @@ class _RegisterFormState extends State<RegisterForm> {
     if (_emailFocus.hasFocus) return;
     final email = _emailCtrl.text.trim();
     if (email.isEmpty) return;
-    if (!_emailRegex.hasMatch(email)) {
+    if (!EmailValidator.isValid(email)) {
       setState(() => _emailError = 'Unesite ispravnu email adresu.');
       return;
     }
@@ -130,7 +129,7 @@ class _RegisterFormState extends State<RegisterForm> {
           () => _submitError = 'Email i lozinka (min 6 znakova) su obavezni.');
       return;
     }
-    if (!_emailRegex.hasMatch(email)) {
+    if (!EmailValidator.isValid(email)) {
       setState(() => _submitError = 'Unesite ispravnu email adresu.');
       return;
     }

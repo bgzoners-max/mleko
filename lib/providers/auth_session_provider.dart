@@ -205,7 +205,12 @@ class AuthSessionProvider extends ChangeNotifier {
           _unreadNotifications?.unbind();
           try {
             await ChatService().cleanUp();
-          } catch (_) {}
+          } catch (e, st) {
+            LoggerService.warning(
+              'ChatService cleanUp failed on guest session cleanup',
+              extra: {'error': e.toString(), 'stackTrace': st.toString()},
+            );
+          }
         }
       }
       _authChecked = true;
@@ -255,9 +260,14 @@ class AuthSessionProvider extends ChangeNotifier {
     _authSubscription?.cancel();
     _authSubscription = null;
     unawaited(PushService.dispose());
-    try {
-      unawaited(ChatService().cleanUp());
-    } catch (_) {}
+    unawaited(
+      ChatService().cleanUp().catchError((e, st) {
+        LoggerService.warning(
+          'ChatService cleanUp failed on dispose',
+          extra: {'error': e.toString(), 'stackTrace': st.toString()},
+        );
+      }),
+    );
     super.dispose();
   }
 }

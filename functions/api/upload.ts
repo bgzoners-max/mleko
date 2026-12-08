@@ -408,6 +408,36 @@ async function readBodyWithinLimit(
   return { ok: true, bytes: combined };
 }
 
+// --- Rate limiting (best-effort, per-isolate) --------------------------------
+// Cloudflare Pages Functions nemaju globalno stanje bez KV/Durable Objects,
+// pa ovo ograničenje važi po izolatu — sprečava burst zloupotrebe jedne
+// sesije, ali ne i globalne kvote (za to bi trebao KV binding, npr.
+// `RATE_LIMIT_KV`). Svrha: podići prag od spontanog napada na skupocan
+// upis od 10 MB po zahtevu.
+const UPLOAD_RATE_LIMIT = { maxRequests: 20, windowMs: 5 * 60 * 1000 };
+const uploadAttempts = new Map<string, number[]>(); // userId -> timestamp[]
+
+function checkUploadRateLimit(userId: string): boolean {
+  const now = Date.now();
+  const windowStart = now - UPLOAD_RATE_LIMIT.windowMs;
+  const attempts = (uploadAttempts.get(userId) ?? []).filter((t) => t > windowStart);
+  if (attempts.length >= UPLOAD_RATE_LIMIT.maxRequests) {
+    uploadAttempts.set(userId, attempts);
+    return false;
+  }
+  attempts.push(now);
+  uploadAttempts.set(userId, attempts);
+  // Povremeno čišćenje mape da ne raste neograničeno sa isteklim unosima.
+  if (uploadAttempts.size > 1000) {
+    for (const [key, stamps] of uploadAttempts) {
+      if (!stamps.some((t) => t > windowStart)) {
+        uploadAttempts.delete(key);
+      }
+    }
+  }
+  return true;
+}
+
 export async function handleUploadRequest(
   request: Request,
   env: UploadEnv,
@@ -445,6 +475,15 @@ export async function handleUploadRequest(
       return jsonResponse(
         { error: authResult.error },
         authResult.status,
+        cors.headers,
+      );
+    }
+
+    // Rate limit samo za skupoci POST (upis); DELETE je jeftin i retko.
+    if (request.method === 'POST' && !checkUploadRateLimit(authResult.user.id)) {
+      return jsonResponse(
+        { error: 'Previše otpremanja u kratkom periodu. Pokušajte ponovo za nekoliko minuta.' },
+        429,
         cors.headers,
       );
     }

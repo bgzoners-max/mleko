@@ -1,4 +1,6 @@
+import 'dart:async';
 import 'dart:convert';
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../models/product_model.dart';
 import '../core/logger_service.dart';
@@ -80,8 +82,11 @@ class ProductCacheService {
 
   // Cache keys
   static const String homeProductsKey = '${_prefix}home_v3';
-  static String searchKey(String query) =>
-      '${_prefix}search_${query.replaceAll(' ', '_')}';
+
+  /// Kanonski ključ pretrage: case-insensitive i sa kolapsom razmaka,
+  /// kako `Med i sir`, `med i sir` i `MED I SIR` dele isti keš unos.
+  static String searchKey(String query) => '${_prefix}search_'
+      '${query.trim().toLowerCase().replaceAll(RegExp(r'\s+'), '_')}';
   static String sellerKey(String sellerId) => '${_prefix}seller_$sellerId';
   static String categoryKey(String category) =>
       '${_prefix}category_${category.replaceAll(' ', '_')}';
@@ -123,6 +128,7 @@ class ProductCacheService {
 
   /// Učitaj cachovane proizvode
   Future<List<ProductModel>?> getCachedProducts(String key) async {
+    ensureSessionDiskCleanup();
     final memCached = getCachedProductsSync(key);
     if (memCached != null) {
       return memCached;
@@ -195,6 +201,58 @@ class ProductCacheService {
     } catch (e, st) {
       LoggerService.error('Failed to clear cache key', e, stackTrace: st);
     }
+  }
+
+  static bool _diskCleanupDoneThisSession = false;
+
+  /// Jednom po sesiji aplikacije čisti istekle i korumpirane `mleko_cache_*`
+  /// zapise sa diska. Bez ovoga, zapisi pretrage koje niko više ne pročita
+  /// ostaju u `SharedPreferences` zauvek (neograničen rast disk keša).
+  /// Fire-and-forget: poziva se iz read putanje i ne blokira pozivaoca.
+  static void ensureSessionDiskCleanup() {
+    if (_diskCleanupDoneThisSession) return;
+    _diskCleanupDoneThisSession = true;
+    unawaited(removeExpiredDiskEntries());
+  }
+
+  /// Test-only: resetuje sesijski cleanup flag između testova.
+  @visibleForTesting
+  static void resetSessionDiskCleanupForTesting() {
+    _diskCleanupDoneThisSession = false;
+  }
+
+  /// Skida sve istekle (i nečitljive) `mleko_cache_*` zapise sa diska.
+  /// Vraća broj uklonjenih zapisa (za testove i dijagnostiku).
+  static Future<int> removeExpiredDiskEntries() async {
+    var removed = 0;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final keys =
+          prefs.getKeys().where((k) => k.startsWith(_prefix)).toList();
+      for (final key in keys) {
+        final json = prefs.getString(key);
+        if (json == null) continue;
+        CachedProductList? cached;
+        try {
+          cached = CachedProductList.fromJson(jsonDecode(json) as Map<String, dynamic>);
+        } catch (e) {
+          LoggerService.debug('Removing corrupted cache entry', extra: {'key': key, 'error': e.toString()});
+        }
+        if (cached == null || cached.isExpired) {
+          await prefs.remove(key);
+          _memoryCache.remove(key);
+          removed++;
+        }
+      }
+      if (removed > 0) {
+        LoggerService.debug('Removed stale cache entries',
+            extra: {'removed': removed, 'scanned': keys.length});
+      }
+    } catch (e, st) {
+      LoggerService.warning('Cache disk cleanup failed',
+          extra: {'error': e.toString(), 'stackTrace': st.toString()});
+    }
+    return removed;
   }
 
   static bool _isHomeCacheKey(String key) =>

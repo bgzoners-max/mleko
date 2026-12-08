@@ -147,7 +147,7 @@ class CartProvider extends ChangeNotifier {
 
       await _saveDirect(prefs);
       _invalidateCache();
-      notifyListeners();
+      _safeNotifyListeners();
       return;
     }
 
@@ -172,7 +172,7 @@ class CartProvider extends ChangeNotifier {
       ..addAll(loaded);
 
     _invalidateCache();
-    notifyListeners();
+    _safeNotifyListeners();
   }
 
   Future<void> claimGuestCart(String userId) async {
@@ -182,7 +182,7 @@ class CartProvider extends ChangeNotifier {
   void dismissGuestCartBanner() {
     if (_hasMigratedFromGuest) {
       _hasMigratedFromGuest = false;
-      notifyListeners();
+      _safeNotifyListeners();
     }
   }
 
@@ -234,7 +234,8 @@ class CartProvider extends ChangeNotifier {
         if (parsed.isNotEmpty) loaded[sellerEntry.key] = parsed;
       }
       return loaded;
-    } catch (_) {
+    } catch (e, st) {
+      LoggerService.warning('Corrupted cart payload in storage: $key', extra: {'error': e, 'stackTrace': st});
       return {};
     }
   }
@@ -278,7 +279,7 @@ class CartProvider extends ChangeNotifier {
         ..addAll(loaded);
 
       _invalidateCache();
-      notifyListeners();
+      _safeNotifyListeners();
     } catch (e) {
       LoggerService.warning('Failed to load cart from storage',
           extra: {'error': e.toString()});
@@ -324,7 +325,7 @@ class CartProvider extends ChangeNotifier {
     await prefs.remove(_legacyStorageKey);
     await prefs.remove('mleko_cart_ids');
     _invalidateCache();
-    notifyListeners();
+    _safeNotifyListeners();
   }
 
   Future<void> _saveDirect(SharedPreferences prefs) async {
@@ -395,7 +396,7 @@ class CartProvider extends ChangeNotifier {
   void invalidateProduct(String productId, [String? sellerId]) {
     final effectiveSeller = sellerId ?? _productIndex[productId];
     _invalidateCache(effectiveSeller);
-    notifyListeners();
+    _safeNotifyListeners();
   }
 
   void _invalidateCache([String? sellerId]) {
@@ -512,7 +513,7 @@ class CartProvider extends ChangeNotifier {
     }
     if (sellerDraft.isEmpty) _sellerItems.remove(sellerId);
     _invalidateCache(sellerId);
-    notifyListeners();
+    _safeNotifyListeners();
     _scheduleSave();
   }
 
@@ -520,7 +521,7 @@ class CartProvider extends ChangeNotifier {
     await _initFuture;
     _sellerItems.remove(sellerId);
     _invalidateCache(sellerId);
-    notifyListeners();
+    _safeNotifyListeners();
     _scheduleSave();
   }
 
@@ -545,7 +546,7 @@ class CartProvider extends ChangeNotifier {
     }
     if (sellerDraft.isNotEmpty) _sellerItems[sellerId] = sellerDraft;
     _invalidateCache(sellerId);
-    notifyListeners();
+    _safeNotifyListeners();
     _scheduleSave();
   }
 
@@ -553,7 +554,7 @@ class CartProvider extends ChangeNotifier {
     await _initFuture;
     _sellerItems.clear();
     _invalidateCache();
-    notifyListeners();
+    _safeNotifyListeners();
     _scheduleSave();
   }
 
@@ -569,7 +570,7 @@ class CartProvider extends ChangeNotifier {
       ..clear()
       ..addAll(loaded);
     _invalidateCache();
-    notifyListeners();
+    _safeNotifyListeners();
   }
 
   /// Backward-compatible wrappers (pozivi bez sellerId).

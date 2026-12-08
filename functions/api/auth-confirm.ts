@@ -101,7 +101,3 @@ export async function handleAuthConfirm(request: Request, env?: any): Promise<Re
 export const onRequestGet: PagesFunction = async (context) => {
   return handleAuthConfirm(context.request, context.env);
 };
-
-export async function GET(request: Request): Promise<Response> {
-  return handleAuthConfirm(request);
-}

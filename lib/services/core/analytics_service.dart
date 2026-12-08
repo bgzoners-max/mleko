@@ -57,7 +57,9 @@ class AnalyticsService {
           ),
         ],
       );
-    } catch (_) {}
+    } catch (e) {
+      LoggerService.debug('Analytics logViewProduct failed', extra: {'error': e.toString()});
+    }
   }
 
   Future<void> logViewClassifiedAd(ClassifiedAdModel ad) async {
@@ -72,7 +74,9 @@ class AnalyticsService {
           'currency': ad.currency,
         },
       );
-    } catch (_) {}
+    } catch (e) {
+      LoggerService.debug('Analytics logViewClassifiedAd failed', extra: {'error': e.toString()});
+    }
   }
 
   Future<void> logAddToCart(ProductModel product, double quantity) async {
@@ -87,7 +91,9 @@ class AnalyticsService {
           'quantity': quantity,
         },
       );
-    } catch (_) {}
+    } catch (e) {
+      LoggerService.debug('Analytics logAddToCart failed', extra: {'error': e.toString()});
+    }
   }
 
   Future<void> logBeginCheckout(int itemCount, double totalValue) async {
@@ -100,7 +106,9 @@ class AnalyticsService {
           'item_count': itemCount,
         },
       );
-    } catch (_) {}
+    } catch (e) {
+      LoggerService.debug('Analytics logBeginCheckout failed', extra: {'error': e.toString()});
+    }
   }
 
   Future<void> logPurchase({
@@ -120,6 +128,8 @@ class AnalyticsService {
           'item_count': itemCount,
         },
       );
-    } catch (_) {}
+    } catch (e) {
+      LoggerService.debug('Analytics logPurchase failed', extra: {'error': e.toString()});
+    }
   }
 }

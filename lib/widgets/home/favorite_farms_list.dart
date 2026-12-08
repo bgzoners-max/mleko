@@ -39,7 +39,9 @@ class _FavoriteFarmsListState extends State<FavoriteFarmsList> {
     if (_channel != null) {
       try {
         Supabase.instance.client.removeChannel(_channel!);
-      } catch (_) {}
+      } catch (e) {
+        LoggerService.debug('removeChannel failed on dispose', extra: {'error': e.toString()});
+      }
     }
     _channel = null;
     super.dispose();
@@ -91,7 +93,14 @@ class _FavoriteFarmsListState extends State<FavoriteFarmsList> {
     if (user == null || user.isGuest) {
       if (_loadedForUserId != null) {
         if (_channel != null) {
-          try { Supabase.instance.client.removeChannel(_channel!); } catch (_) {}
+          try {
+            Supabase.instance.client.removeChannel(_channel!);
+          } catch (e) {
+            LoggerService.debug(
+              'removeChannel failed on guest reset',
+              extra: {'error': e.toString()},
+            );
+          }
         }
         _channel = null;
         setState(() {
@@ -103,7 +112,14 @@ class _FavoriteFarmsListState extends State<FavoriteFarmsList> {
     }
     if (_loadedForUserId != user.id) {
       if (_channel != null) {
-        try { Supabase.instance.client.removeChannel(_channel!); } catch (_) {}
+        try {
+          Supabase.instance.client.removeChannel(_channel!);
+        } catch (e) {
+          LoggerService.debug(
+            'removeChannel failed on user switch',
+            extra: {'error': e.toString()},
+          );
+        }
       }
       _subscribeToFavoriteSellersChanges();
       setState(() {

@@ -32,6 +32,7 @@ void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues({});
     ProductCacheService.clearMemoryCache();
+    ProductCacheService.resetSessionDiskCleanupForTesting();
   });
 
   group('ProductCacheService LRU and Memory Cache', () {
@@ -112,6 +113,69 @@ void main() {
       );
       expect(await service.getCachedProducts(ProductCacheService.sellerKey('s-1')), isNull);
       expect(await service.getCachedProduct('p-reg'), isNull);
+    });
+  });
+
+  group('ProductCacheService search key normalization', () {
+    test('searchKey is case-insensitive and collapses whitespace', () {
+      expect(
+        ProductCacheService.searchKey('Med i sir'),
+        equals(ProductCacheService.searchKey('med  i  SIR')),
+      );
+      expect(
+        ProductCacheService.searchKey('  med i sir  '),
+        equals(ProductCacheService.searchKey('med_i_sir')),
+      );
+    });
+  });
+
+  group('ProductCacheService disk cleanup', () {
+    test('removeExpiredDiskEntries removes expired and corrupt entries, keeps fresh', () async {
+      final service = ProductCacheService();
+      final fresh = createDummyProduct('p-fresh');
+
+      await service.cacheProducts('mleko_cache_fresh', [fresh]);
+      await service.cacheProducts(
+        'mleko_cache_expired',
+        [createDummyProduct('p-old')],
+        ttl: const Duration(seconds: -1),
+      );
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString('mleko_cache_corrupt', 'not-valid-json');
+
+      final removed = await ProductCacheService.removeExpiredDiskEntries();
+
+      expect(removed, equals(2));
+      expect(prefs.getString('mleko_cache_fresh'), isNotNull);
+      expect(prefs.getString('mleko_cache_expired'), isNull);
+      expect(prefs.getString('mleko_cache_corrupt'), isNull);
+      expect(service.getCachedProductsSync('mleko_cache_fresh'), isNotNull);
+    });
+
+    test('removeExpiredDiskEntries is a no-op when everything is fresh', () async {
+      final service = ProductCacheService();
+      await service.cacheProducts('mleko_cache_only', [createDummyProduct('p-1')]);
+
+      final removed = await ProductCacheService.removeExpiredDiskEntries();
+
+      expect(removed, equals(0));
+    });
+
+    test('getCachedProducts triggers one session disk cleanup', () async {
+      final service = ProductCacheService();
+      await service.cacheProducts(
+        'mleko_cache_stale',
+        [createDummyProduct('p-old')],
+        ttl: const Duration(seconds: -1),
+      );
+
+      // Read putanja pokreće fire-and-forget cleanup jednom po sesiji;
+      // sačekaj da se microtask/zapis završi pre asercije.
+      await service.getCachedProducts('mleko_cache_stale');
+      await Future<void>.delayed(Duration.zero);
+
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getString('mleko_cache_stale'), isNull);
     });
   });
 }

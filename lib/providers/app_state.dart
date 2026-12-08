@@ -116,15 +116,8 @@ class AppState extends ChangeNotifier {
     authSession.dispose();
     sync.dispose();
 
-    unawaited(
-      ChatService().cleanUp().catchError((e, st) {
-        LoggerService.error(
-          'Failed to clean up ChatService in AppState.dispose',
-          e,
-          stackTrace: st,
-        );
-      }),
-    );
+    // ChatService cleanup radi AuthSessionProvider.dispose() (sa loggingom);
+    // ovde ne dupliramo poziv.
 
     super.dispose();
   }
