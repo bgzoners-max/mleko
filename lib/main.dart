@@ -10,6 +10,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:provider/provider.dart' as p_provider;
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'constants/serbian_postal_codes.dart';
 import 'core/app_providers.dart';
 import 'core/router.dart';
 import 'core/theme.dart';
@@ -228,19 +229,38 @@ Future<void> bootstrapApp() async {
     await Firebase.initializeApp(
       options: DefaultFirebaseOptions.currentPlatform,
     );
-    await PushService.initialize();
-    await CrashReportingService.initialize();
+    // Push i Crashlytics zavise od Firebase app-a, ali su međusobno
+    // nezavisni — paralelno pokretanje seče vreme podizanja na max umesto zbir.
+    await Future.wait([
+      PushService.initialize(),
+      CrashReportingService.initialize(),
+    ]);
   } catch (e) {
     LoggerService.warning(
       'Firebase initialization failed - push notifications or crash reporting disabled',
       extra: {'error': e.toString()},
     );
     if (kIsWeb) {
-      await CrashReportingService.initialize();
+      try {
+        await CrashReportingService.initialize();
+      } catch (e, st) {
+        // Ranije bi neuspeh ovde izašao van bootstrapApp-a kao nerešen async
+        // error i aplikacija bi ostala zaglavljena na HTML loading ekranu;
+        // sada se beleži i bootstrap sigurno nastavlja do runApp-a.
+        LoggerService.warning(
+          'Crashlytics fallback initialization failed',
+          extra: {'error': e.toString(), 'stackTrace': st.toString()},
+        );
+      }
     }
   }
 
-  await initializeDateFormatting('sr', null);
+  // intl 'sr' simboli i AppSettings (samo SharedPreferences) nezavisni su od
+  // Supabase-a — pokrećemo ih istovremeno pa startup čeka najsporiju granu,
+  // umesto zbira svih koraka.
+  final intlReady = initializeDateFormatting('sr', null);
+  final appSettings = AppSettingsProvider();
+  final appSettingsReady = appSettings.ensureLoaded();
 
   Object? supabaseInitError;
   if (!_supabaseInitialized) {
@@ -263,6 +283,15 @@ Future<void> bootstrapApp() async {
     }
   }
 
+  try {
+    await appSettingsReady;
+  } catch (e, st) {
+    LoggerService.warning(
+      'AppSettings ensureLoaded failed',
+      extra: {'error': e.toString(), 'stackTrace': st.toString()},
+    );
+  }
+
   if (supabaseInitError != null) {
     runApp(_BootstrapErrorApp(
       error: supabaseInitError,
@@ -272,14 +301,30 @@ Future<void> bootstrapApp() async {
   }
 
   try {
-    await BackgroundSyncService.initialize();
-    await BackgroundSyncService.registerPeriodicOrderSync();
+    await intlReady;
   } catch (e, st) {
+    // Bez 'sr' datuma UI i dalje radi (fallback formatiranje) — beležimo i
+    // nastavljamo umesto da blokiramo podizanje aplikacije.
     LoggerService.warning(
-      'Background order sync setup failed',
+      'sr date symbols load failed',
       extra: {'error': e.toString(), 'stackTrace': st.toString()},
     );
   }
+
+  // Background sync nije kritičan za prvi frejm — izvršava se usparalelno sa
+  // podizanjem providera i runApp-om. Greške se i dalje beleže warning-om
+  // (isto ponašanje kao ranije, samo bez blokiranja startup-a).
+  unawaited(() async {
+    try {
+      await BackgroundSyncService.initialize();
+      await BackgroundSyncService.registerPeriodicOrderSync();
+    } catch (e, st) {
+      LoggerService.warning(
+        'Background order sync setup failed',
+        extra: {'error': e.toString(), 'stackTrace': st.toString()},
+      );
+    }
+  }());
 
   final supabaseService = SupabaseService();
   final ordersService = OrdersService();
@@ -289,15 +334,6 @@ Future<void> bootstrapApp() async {
   final usersService = UsersService();
 
   final appState = AppState(ordersService: ordersService);
-  final appSettings = AppSettingsProvider();
-  try {
-    await appSettings.ensureLoaded();
-  } catch (e, st) {
-    LoggerService.warning(
-      'AppSettings ensureLoaded failed',
-      extra: {'error': e.toString(), 'stackTrace': st.toString()},
-    );
-  }
   final cartProvider = CartProvider(productsService: productsService);
   // Flush keširanih izmena korpe pri prelasku aplikacije u background/hidden:
   // `_scheduleSave()` debounce od 100 ms inače znači da poslednja mutacija
@@ -314,6 +350,10 @@ Future<void> bootstrapApp() async {
       LoggerService.error('Failed to load classified categories at startup', e, stackTrace: st);
     }),
   );
+  // Poštanski brojevi (2043 unosa, ~117 KB JSON asset) lazy se učitavaju —
+  // startujemo load čim je Supabase podignut da checkout/profil autocomplete i
+  // sinhronizacija grad↔broj nikad ne čekaju na disk.
+  unawaited(SerbianPostalCodes.ensureLoaded());
   final router = createRouter(appState);
 
   // Sinhronizacija omiljenih, korpe, praćenja oglasa i korisničkog ID-a za monitoring sa statusom prijave.

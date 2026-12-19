@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
+import 'package:image/image.dart' as img;
 import 'package:mleko/services/core/logger_service.dart';
 import 'package:mleko/services/media/storage_service.dart';
 
@@ -119,6 +120,19 @@ void main() {
     });
   });
 
+  group('StorageService.deriveR2ThumbPath', () {
+    test('izvodi _400 sufiks pre ekstenzije', () {
+      expect(StorageService.deriveR2ThumbPath('u1/abc.jpg'), 'u1/abc_400.jpg');
+      expect(StorageService.deriveR2ThumbPath('u1/a/b.png'), 'u1/a/b_400.png');
+      expect(StorageService.deriveR2ThumbPath('x.webp'), 'x_400.webp');
+    });
+
+    test('bez ekstenzije ili prazna putanja vraćaju null', () {
+      expect(StorageService.deriveR2ThumbPath('u1/noext'), isNull);
+      expect(StorageService.deriveR2ThumbPath(''), isNull);
+    });
+  });
+
   group('StorageService upload i brisanje', () {
     test('uploadProductImage salje JWT i vraca R2 URL kada server vrati 200',
         () async {
@@ -156,6 +170,56 @@ void main() {
       expect(captured?.url.path, '/api/upload');
     });
 
+    test('uploadProductImage salje multipart sa file i thumb za realnu sliku',
+        () async {
+      http.Request? captured;
+      final service = StorageService(
+        apiBaseUrl: 'https://domacimarket.rs',
+        accessTokenProvider: () => 'jwt-token-123',
+        httpClient: _MockStorageHttpClient((req, body) async {
+          captured = req;
+          return http.Response(
+            jsonEncode({
+              'success': true,
+              'url':
+                  'https://cdn.domacimarket.rs/product-images/u1/real.jpg',
+            }),
+            200,
+            headers: {'content-type': 'application/json'},
+          );
+        }),
+      );
+
+      // Realna JPEG slika umesto magic-only bajtova da kompresija (i thumb)
+      // uspe — inače bi upload ostao legacy single-file bez thumb polja.
+      final image = img.Image(width: 1600, height: 900);
+      img.fill(image, color: img.ColorRgb8(120, 80, 40));
+      final realBytes =
+          Uint8List.fromList(img.encodeJpg(image, quality: 95));
+
+      final url = await service.uploadProductImage('u1', realBytes, 0);
+
+      expect(url, 'https://cdn.domacimarket.rs/product-images/u1/real.jpg');
+
+      final contentTypeHeader =
+          captured?.headers['Content-Type'] ?? captured?.headers['content-type'];
+      expect(contentTypeHeader, contains('multipart/form-data'));
+
+      final bodyText = latin1.decode(captured!.bodyBytes);
+      expect(bodyText, contains('name="file"'));
+      expect(bodyText, contains('name="thumb"'));
+      expect(bodyText, contains(RegExp(r'filename="[^"]*_400\.jpg"')));
+      // Original i thumb u telu: barem 2 JPEG magic zaglavlja (FF D8 FF).
+      var jpegMagics = 0;
+      final bytes = captured!.bodyBytes;
+      for (var i = 0; i + 2 < bytes.length; i++) {
+        if (bytes[i] == 0xFF && bytes[i + 1] == 0xD8 && bytes[i + 2] == 0xFF) {
+          jpegMagics++;
+        }
+      }
+      expect(jpegMagics, greaterThanOrEqualTo(2));
+    });
+
     test('deleteFileByBucket vraca true za 200 OK na r2.dev i custom domenu',
         () async {
       final deletedPaths = <String?>[];
@@ -175,9 +239,15 @@ void main() {
         'https://cdn.domacimarket.rs/product-images/u1/b.jpg?t=123',
       );
 
+      // Uspesno brisanje originala pokrece i best-effort brisanje _400 thumba.
       expect(r2Ok, isTrue);
       expect(cdnOk, isTrue);
-      expect(deletedPaths, ['product-images/u1/a.jpg', 'product-images/u1/b.jpg']);
+      expect(deletedPaths, [
+        'product-images/u1/a.jpg',
+        'product-images/u1/a_400.jpg',
+        'product-images/u1/b.jpg',
+        'product-images/u1/b_400.jpg',
+      ]);
     });
 
     test('deleteFileByBucket vraca false i loguje WARNING pri HTTP 500 i izuzetku',
@@ -218,7 +288,7 @@ void main() {
       expect(LoggerService.recentLogs.last.level, 'WARNING');
       expect(
         LoggerService.recentLogs.last.extra?['path'],
-        'u1/offline.jpg',
+        'product-images/u1/offline.jpg',
       );
     });
   });

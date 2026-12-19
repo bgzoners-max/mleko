@@ -26,7 +26,7 @@ class MobileHeroSection extends StatelessWidget {
           Row(
             children: [
               Image.asset(
-                'assets/images/header_logo.png',
+                'assets/images/header_logo.webp',
                 height: 36,
                 fit: BoxFit.contain,
               ),

@@ -62,7 +62,7 @@ class HomeMobileAppBar extends StatelessWidget implements PreferredSizeWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Image.asset(
-                  'assets/images/domaci_market_logo_v2.png',
+                  'assets/images/domaci_market_logo_v2.webp',
                   width: 30,
                   height: 30,
                   fit: BoxFit.contain,

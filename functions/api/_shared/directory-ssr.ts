@@ -63,6 +63,14 @@ type SellerSummaryRow = {
   is_verified: boolean | null;
 };
 
+// Modul-scope keš anonimnog Supabase klijenta po kombinaciji URL|key.
+// Cloudflare Pages Functions drže modul toplo između zahteva (isti isolate),
+// pa se time izbegava ponovna konstrukcija klijenta i goauth fetch-eva za
+// svaki SSR/bot zahtev. Promena env vrednosti tokom deploya automatski
+// pravi novi klijent (različit cacheKey).
+let cachedAnonClient: { cacheKey: string; client: SupabaseClient } | null =
+  null;
+
 export function createAnonSupabaseClient(
   env?: PublicSupabaseEnv,
 ): SupabaseClient | null {
@@ -82,9 +90,16 @@ export function createAnonSupabaseClient(
     return null;
   }
 
-  return createClient(supabaseUrl, supabaseAnonKey, {
+  const cacheKey = `${supabaseUrl}|${supabaseAnonKey}`;
+  if (cachedAnonClient && cachedAnonClient.cacheKey === cacheKey) {
+    return cachedAnonClient.client;
+  }
+
+  const client = createClient(supabaseUrl, supabaseAnonKey, {
     auth: { autoRefreshToken: false, persistSession: false },
   });
+  cachedAnonClient = { cacheKey, client };
+  return client;
 }
 
 function formatClassifiedPrice(

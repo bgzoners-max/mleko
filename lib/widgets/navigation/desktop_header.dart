@@ -280,7 +280,7 @@ class DesktopHeader extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Image.asset(
-              'assets/images/domaci_market_logo_v2.png',
+              'assets/images/domaci_market_logo_v2.webp',
               width: 40,
               height: 40,
               fit: BoxFit.contain,

@@ -182,13 +182,75 @@ class StorageService {
     return detected;
   }
 
-  /// Pomoćni metod za upload: pokušava Cloudflare R2, sa fallbackom na Supabase
+  /// Izvodi putanju thumbnail varijante: `u/abc.jpg` → `u/abc_400.jpg`.
+  /// Vraća `null` ako putanja nema ekstenziju (nema konvencije za thumb).
+  /// Preslikana je sa serverske logike u `functions/api/upload.ts`.
+  static String? deriveR2ThumbPath(String path) {
+    final trimmed = path.trim();
+    if (trimmed.isEmpty) return null;
+    final lastSlash = trimmed.lastIndexOf('/');
+    final lastDot = trimmed.lastIndexOf('.');
+    if (lastDot <= lastSlash) return null;
+    return trimmed.replaceRange(lastDot, lastDot, '_400');
+  }
+
+  /// Gradi ručno standardno `multipart/form-data` telo sa `file` i `thumb`
+  /// poljima. Koristi običan `http.post` + sirove bajtove (bez `MultipartRequest`)
+  /// radi potpune kompatibilnosti sa postojećim http klijentom i testovima.
+  static ({List<int> body, String contentType}) _buildMultipartBody({
+    required List<int> original,
+    required String originalMime,
+    required List<int> thumbnail,
+    required String thumbMime,
+    required String fileName,
+    required String thumbFileName,
+  }) {
+    final boundary =
+        'mleko-${DateTime.now().microsecondsSinceEpoch}-${original.length}';
+    const lb = '\r\n';
+    final parts = <List<int>>[];
+
+    void addFileField(
+      String name,
+      String filename,
+      String mime,
+      List<int> bytes,
+    ) {
+      parts
+        ..add(ascii.encode(
+          '--$boundary$lb'
+          'Content-Disposition: form-data; name="$name"; filename="$filename"$lb'
+          'Content-Type: $mime$lb$lb',
+        ))
+        ..add(bytes)
+        ..add(ascii.encode(lb));
+    }
+
+    addFileField('file', fileName, originalMime, original);
+    addFileField('thumb', thumbFileName, thumbMime, thumbnail);
+    parts.add(ascii.encode('--$boundary--$lb'));
+
+    final body = <int>[for (final p in parts) ...p];
+    return (
+      body: body,
+      contentType: 'multipart/form-data; boundary=$boundary',
+    );
+  }
+
+  /// Pomoćni metod za upload: pokušava Cloudflare R2, sa fallbackom na Supabase.
+  ///
+  /// Ako je dostupna [thumbnail] varijanta (400px), original i thumb šalju se u
+  /// jednom multipart zahtevu — server upisuje `file` pod traženom putanjom i
+  /// `thumb` pod `<stem>_400.<ext>` u istom direktorijumu. Ako multipart ne
+  /// prođe (npr. starija serverska verzija), sledi klasičan single-file upload
+  /// originala — mrežni tok radi kao i ranije, samo bez thumb koristi.
   Future<String> _uploadFile({
     required String bucket,
     required String subPath,
     required Uint8List data,
     required ({String ext, String mimeType}) mimeInfo,
     bool cacheBust = false,
+    Uint8List? thumbnail,
   }) async {
     final fullPath = '$bucket/$subPath';
 
@@ -205,9 +267,24 @@ class StorageService {
         headers['Authorization'] = 'Bearer $accessToken';
       }
 
+      List<int> body = data;
+      if (thumbnail != null) {
+        final multipart = _buildMultipartBody(
+          original: data,
+          originalMime: mimeInfo.mimeType,
+          thumbnail: thumbnail,
+          thumbMime: mimeInfo.mimeType,
+          fileName: subPath.split('/').last,
+          thumbFileName:
+              deriveR2ThumbPath(subPath.split('/').last) ?? subPath,
+        );
+        headers['Content-Type'] = multipart.contentType;
+        body = multipart.body;
+      }
+
       final postFuture = _httpClient != null
-          ? _httpClient.post(uri, headers: headers, body: data)
-          : http.post(uri, headers: headers, body: data);
+          ? _httpClient.post(uri, headers: headers, body: body)
+          : http.post(uri, headers: headers, body: body);
       final response = await postFuture.timeout(r2UploadTimeout);
 
       if (response.statusCode >= 200 && response.statusCode < 300) {
@@ -256,6 +333,9 @@ class StorageService {
     List<int> bytes, {
     bool compress = true,
   }) async {
+    // Namerno BEZ thumbnail varijante: profilne slike su već male (512px,
+    // 30–60 KB), menjaju se redovno i koriste cache-bust `?t=` koji onemogućava
+    // izvođenje thumb URL-a (`r2ThumbnailUrl` vraća null za URL sa query-jem).
     final rawData = bytes is Uint8List ? bytes : Uint8List.fromList(bytes);
     validateImageBytes(rawData);
     final data = compress
@@ -283,6 +363,15 @@ class StorageService {
     final data = compress
         ? await ImageCompressionService().compressImage(rawData)
         : rawData;
+
+    // Thumbnail varijanta (400px) za grid kartice — izvodi se pri prikazu
+    // [ImageUrlUtils.r2ThumbnailUrl] i pada na original ako ne postoji.
+    final thumbCandidate =
+        await ImageCompressionService().compressCardThumbnail(data);
+    final thumbnail = thumbCandidate.length == data.length
+        ? null // dekodiranje nije uspelo (klijent poslao ne-sliku) — nema thumb-a
+        : thumbCandidate;
+
     final mimeInfo = validateImageBytes(data);
     final name = '${_uuid.v4()}.${mimeInfo.ext}';
     final subPath = '$userId/$name';
@@ -292,6 +381,7 @@ class StorageService {
       data: data,
       mimeInfo: mimeInfo,
       cacheBust: false,
+      thumbnail: thumbnail,
     );
   }
 
@@ -306,6 +396,14 @@ class StorageService {
     final data = compress
         ? await ImageCompressionService().compressImage(rawData)
         : rawData;
+
+    // Thumbnail varijanta (400px) za galeriju — slika konvencija kao kod proizvoda.
+    final thumbCandidate =
+        await ImageCompressionService().compressCardThumbnail(data);
+    final thumbnail = thumbCandidate.length == data.length
+        ? null
+        : thumbCandidate;
+
     final mimeInfo = validateImageBytes(data);
     final name = '${_uuid.v4()}.${mimeInfo.ext}';
     final subPath = '$sellerId/$name';
@@ -315,6 +413,7 @@ class StorageService {
       data: data,
       mimeInfo: mimeInfo,
       cacheBust: false,
+      thumbnail: thumbnail,
     );
   }
 
@@ -332,6 +431,45 @@ class StorageService {
       return null;
     }
     return path;
+  }
+
+  /// Briše fajl iz R2 upload funkcije za potpunu putanju (`bucket/user/file`).
+  /// Vraća `true` kod 2xx, `false` inače (uz WARNING log kao i ranije).
+  Future<bool> _r2Delete(String fullPath) async {
+    try {
+      final uri = Uri.parse(
+        '$_apiBaseUrl/api/upload?path=${Uri.encodeComponent(fullPath)}',
+      );
+      final accessToken = _resolveAccessToken();
+      final headers = <String, String>{};
+      if (accessToken != null) {
+        headers['Authorization'] = 'Bearer $accessToken';
+      }
+      final deleteFuture = _httpClient != null
+          ? _httpClient.delete(uri, headers: headers)
+          : http.delete(uri, headers: headers);
+      final response = await deleteFuture.timeout(r2DeleteTimeout);
+      if (response.statusCode >= 200 && response.statusCode < 300) {
+        return true;
+      }
+      LoggerService.warning(
+        'R2 brisanje fajla nije uspelo (HTTP status)',
+        extra: {
+          'path': fullPath,
+          'statusCode': response.statusCode,
+        },
+      );
+      return false;
+    } catch (e) {
+      LoggerService.warning(
+        'R2 brisanje fajla nije uspelo',
+        extra: {
+          'path': fullPath,
+          'error': e.toString(),
+        },
+      );
+      return false;
+    }
   }
 
   /// Briše fajl iz zadatog bucketa na osnovu public URL-a.
@@ -360,43 +498,17 @@ class StorageService {
     }
 
     if (isR2PublicUrl(url)) {
-      try {
-        final fullPath = '$bucket/$path';
-        final uri = Uri.parse(
-          '$_apiBaseUrl/api/upload?path=${Uri.encodeComponent(fullPath)}',
-        );
-        final accessToken = _resolveAccessToken();
-        final headers = <String, String>{};
-        if (accessToken != null) {
-          headers['Authorization'] = 'Bearer $accessToken';
-        }
-        final deleteFuture = _httpClient != null
-            ? _httpClient.delete(uri, headers: headers)
-            : http.delete(uri, headers: headers);
-        final response = await deleteFuture.timeout(r2DeleteTimeout);
-        if (response.statusCode >= 200 && response.statusCode < 300) {
-          return true;
-        }
-        LoggerService.warning(
-          'R2 brisanje fajla nije uspelo (HTTP status)',
-          extra: {
-            'bucket': bucket,
-            'path': path,
-            'statusCode': response.statusCode,
-          },
-        );
-        return false;
-      } catch (e) {
-        LoggerService.warning(
-          'R2 brisanje fajla nije uspelo',
-          extra: {
-            'bucket': bucket,
-            'path': path,
-            'error': e.toString(),
-          },
-        );
+      if (!await _r2Delete('$bucket/$path')) {
         return false;
       }
+      // Best-effort brisanje thumbnail varijante (`<stem>_400.<ext>`):
+      // legacy slike je nemaju, pa se eventualni neuspeh ignoriše bez ikakvog
+      // uticaja na rezultat brisanja originala.
+      final thumbPath = deriveR2ThumbPath(path);
+      if (thumbPath != null) {
+        await _r2Delete('$bucket/$thumbPath');
+      }
+      return true;
     }
 
     // Supabase brisanje za starije slike ili fallback URL-ove

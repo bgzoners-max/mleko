@@ -530,17 +530,6 @@ export async function handleUploadRequest(
 
     // POST validation: Content-Type, Content-Length, bounded body read, image magic bytes
     const contentType = normalizeMimeType(request.headers.get('Content-Type'));
-    if (!ALLOWED_MIME_TYPES.has(contentType)) {
-      return jsonResponse(
-        {
-          error:
-            'Nedozvoljen tip fajla. Dozvoljene su samo JPEG, PNG i WebP slike.',
-        },
-        415,
-        cors.headers,
-      );
-    }
-
     const contentLengthHeader = request.headers.get('Content-Length');
     if (contentLengthHeader !== null) {
       const parsedLength = Number(contentLengthHeader);
@@ -553,11 +542,38 @@ export async function handleUploadRequest(
       }
       if (parsedLength > MAX_UPLOAD_BYTES) {
         return jsonResponse(
-          { error: 'Fajl premašuje maksimalnu dozvoljenu veličinu (10 MB).' },
+          { error: 'Zahtev premašuje maksimalnu dozvoljenu veličinu (10 MB).' },
           413,
           cors.headers,
         );
       }
+    }
+
+    // Novi klijenti šalju original + thumbnail varijantu (400px za grid) u
+    // jednom multipart/form-data zahtevu: polje `file` (original, upisuje se
+    // pod traženom `?path=` putanjom) i opciono polje `thumb` (upisuje se pod
+    // izvedenom `<stem>_400.<ext>` putanjom — [deriveThumbKey]). Legacy
+    // klijenti i dalje šalju obično telo sa jednim fajlom — grana ispod ostaje
+    // netaknuta radi potpune retrokompatibilnosti.
+    if (contentType.startsWith('multipart/form-data')) {
+      return await handleMultipartUpload(
+        request,
+        env,
+        cors,
+        authResult.user.id,
+        cleanPath,
+      );
+    }
+
+    if (!ALLOWED_MIME_TYPES.has(contentType)) {
+      return jsonResponse(
+        {
+          error:
+            'Nedozvoljen tip fajla. Dozvoljene su samo JPEG, PNG i WebP slike.',
+        },
+        415,
+        cors.headers,
+      );
     }
 
     if (!request.body) {
@@ -627,6 +643,173 @@ export async function handleUploadRequest(
       cors.headers,
     );
   }
+}
+
+/// Izvodi R2 ključ thumbnail varijante iz već validirane putanje originala:
+/// `product-images/u1/abc.jpg` → `product-images/u1/abc_400.jpg`.
+/// Preslikana je sa klijentske logike u
+/// `lib/services/media/storage_service.dart` (`StorageService.deriveR2ThumbPath`)
+/// i `lib/utils/image_url_utils.dart` (`r2ThumbnailUrl`).
+export function deriveThumbKey(cleanPath: string): string {
+  const lastSlash = cleanPath.lastIndexOf('/');
+  const dirPart = lastSlash >= 0 ? cleanPath.slice(0, lastSlash + 1) : '';
+  const filePart =
+    lastSlash >= 0 ? cleanPath.slice(lastSlash + 1) : cleanPath;
+  const dot = filePart.lastIndexOf('.');
+  const stem = dot > 0 ? filePart.slice(0, dot) : filePart;
+  const ext = dot > 0 ? filePart.slice(dot) : '';
+  return `${dirPart}${stem}_400${ext}`;
+}
+
+type MultipartReadResult =
+  | { ok: true; bytes: Uint8Array; mimeType: string }
+  | { ok: false; status: number; error: string };
+
+/** Čita opciono/obavezno slikovno polje iz multipart forme sa istim rigoroznim
+ * validacijama kao i legacy single-file tok (magic bytes, limit 10 MB). */
+async function readMultipartImage(
+  form: FormData,
+  fieldName: string,
+): Promise<MultipartReadResult | null> {
+  const value = form.get(fieldName);
+  if (value == null) return null; // polje ne postoji
+  if (typeof value === 'string' || !(value instanceof File)) {
+    return {
+      ok: false,
+      status: 400,
+      error: `Polje "${fieldName}" mora biti fajl, ne tekstualna vrednost.`,
+    };
+  }
+  if (value.size === 0) {
+    return {
+      ok: false,
+      status: 400,
+      error: `Fajl u polju "${fieldName}" je prazan.`,
+    };
+  }
+  if (value.size > MAX_UPLOAD_BYTES) {
+    return {
+      ok: false,
+      status: 413,
+      error: 'Fajl premašuje maksimalnu dozvoljenu veličinu (10 MB).',
+    };
+  }
+  const bytes = new Uint8Array(await value.arrayBuffer());
+  const magic = detectImageMimeFromMagicBytes(bytes);
+  if (!magic) {
+    return {
+      ok: false,
+      status: 415,
+      error: `Sadržaj fajla "${fieldName}" nije validna JPEG, PNG ili WebP slika.`,
+    };
+  }
+  const declared = normalizeMimeType(value.type);
+  if (declared && declared !== magic) {
+    return {
+      ok: false,
+      status: 415,
+      error: `Deklarisan tip fajla "${fieldName}" ne odgovara stvarnom formatu (magic bytes).`,
+    };
+  }
+  return { ok: true, bytes, mimeType: magic };
+}
+
+/** Obrada multipart uploada: `file` (original) + opciono `thumb` (400px). */
+async function handleMultipartUpload(
+  request: Request,
+  env: UploadEnv,
+  cors: { allowed: boolean; headers: Record<string, string> },
+  userId: string,
+  cleanPath: string,
+): Promise<Response> {
+  if (!env.MEDIA_BUCKET) {
+    return jsonResponse(
+      { error: 'R2 binding MEDIA_BUCKET nije konfigurisan na Cloudflare Pages.' },
+      500,
+      cors.headers,
+    );
+  }
+
+  const form = await request.formData();
+
+  const main = await readMultipartImage(form, 'file');
+  if (main == null) {
+    return jsonResponse(
+      { error: 'Multipart zahtev mora sadržavati polje "file".' },
+      400,
+      cors.headers,
+    );
+  }
+  if (!main.ok) {
+    return jsonResponse({ error: main.error }, main.status, cors.headers);
+  }
+
+  const thumbRaw = await readMultipartImage(form, 'thumb');
+  if (thumbRaw != null && !thumbRaw.ok) {
+    return jsonResponse({ error: thumbRaw.error }, thumbRaw.status, cors.headers);
+  }
+  const thumb = thumbRaw != null && thumbRaw.ok ? thumbRaw : null;
+
+  const bucket = cleanPath.split('/')[0];
+  let thumbPath: string | null = null;
+  if (thumb) {
+    if (bucket === 'profiles') {
+      // Profilne slike koriste cache-bust `?t=` i male su (512px) — thumb
+      // varijanta nema smisla i klijent je nikada ne šalje. Odbijanje štiti
+      // posebna vlasnička pravila `profiles` bucket-a od izvedenih imena.
+      return jsonResponse(
+        { error: 'Thumbnail varijanta nije podržana za profilne slike.' },
+        400,
+        cors.headers,
+      );
+    }
+    thumbPath = deriveThumbKey(cleanPath);
+    const thumbCheck = validateAndSanitizeMediaPath(thumbPath, userId);
+    if (!thumbCheck.ok) {
+      return jsonResponse(
+        { error: thumbCheck.error },
+        thumbCheck.status,
+        cors.headers,
+      );
+    }
+  }
+
+  // Paralelan upis oba objekta — isti immutable Cache-Control kao originali.
+  const httpMetadata = (mimeType: string) => ({
+    httpMetadata: {
+      contentType: mimeType,
+      cacheControl: 'public, max-age=31536000, immutable',
+    },
+  });
+
+  await Promise.all([
+    env.MEDIA_BUCKET.put(cleanPath, main.bytes, httpMetadata(main.mimeType)),
+    thumbPath && thumb
+      ? env.MEDIA_BUCKET.put(
+          thumbPath,
+          thumb.bytes,
+          httpMetadata(thumb.mimeType),
+        )
+      : Promise.resolve(),
+  ]);
+
+  const baseUrl = (env.R2_PUBLIC_BASE_URL?.trim() || R2_PUBLIC_BASE_URL).replace(
+    /\/+$/,
+    '',
+  );
+  const publicUrl = `${baseUrl}/${cleanPath}`;
+
+  return jsonResponse(
+    {
+      success: true,
+      path: cleanPath,
+      url: publicUrl,
+      // `undefined` se ne serijalizuje u JSON — thumbPath je prisutan samo kad je thumb uploadovan.
+      thumbPath: thumbPath ?? undefined,
+    },
+    200,
+    cors.headers,
+  );
 }
 
 export async function onRequestOptions(context: UploadContext): Promise<Response> {

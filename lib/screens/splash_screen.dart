@@ -69,7 +69,7 @@ class _SplashScreenState extends State<SplashScreen> {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Image.asset(
-              'assets/images/domaci_market_logo_v2.png',
+              'assets/images/domaci_market_logo_v2.webp',
               width: 88,
               height: 88,
               fit: BoxFit.contain,

@@ -51,7 +51,7 @@ class DesktopHeroBanner extends StatelessWidget {
             // 1. Pozadinska fotografija srpskog gazdinstva
             Positioned.fill(
               child: Image.asset(
-                'assets/images/hero_farm_banner.jpg',
+                'assets/images/hero_farm_banner.webp',
                 fit: BoxFit.cover,
                 alignment: Alignment.centerRight,
                 errorBuilder: (context, error, stackTrace) => Container(

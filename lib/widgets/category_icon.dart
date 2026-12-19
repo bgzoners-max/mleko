@@ -3,14 +3,14 @@ import 'package:flutter/material.dart';
 import 'emoji_text.dart';
 
 const _categoryAssetIcons = {
-  'cvarci_asset': 'assets/images/categories/cvarci.png',
-  'slanina_asset': 'assets/images/categories/slanina.png',
-  'sunka_asset': 'assets/images/categories/sunka.png',
-  'specijaliteti': 'assets/images/categories/sunka.png',
-  'suhomesnato': 'assets/images/categories/slanina.png',
-  'cvarci': 'assets/images/categories/cvarci.png',
-  'slanina': 'assets/images/categories/slanina.png',
-  'sunka': 'assets/images/categories/sunka.png',
+  'cvarci_asset': 'assets/images/categories/cvarci.webp',
+  'slanina_asset': 'assets/images/categories/slanina.webp',
+  'sunka_asset': 'assets/images/categories/sunka.webp',
+  'specijaliteti': 'assets/images/categories/sunka.webp',
+  'suhomesnato': 'assets/images/categories/slanina.webp',
+  'cvarci': 'assets/images/categories/cvarci.webp',
+  'slanina': 'assets/images/categories/slanina.webp',
+  'sunka': 'assets/images/categories/sunka.webp',
 };
 
 String _normalizeCategoryIconName(String iconName) =>

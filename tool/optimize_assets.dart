@@ -90,10 +90,13 @@ void main() {
     }
   }
 
-  // Optimizuj ključne slike
-  optimizeJpg('assets/images/hero_farm_banner.jpg', quality: 80);
-  optimizePng('assets/images/header_logo.png', maxDimension: 512);
-  optimizePng('assets/images/domaci_market_logo_v2.png', maxDimension: 512);
+  // Ključne slike (hero_farm_banner, header_logo, domaci_market_logo_v2 i
+  // kategorije cvarci/slanina/sunka) su jednom konvertovane u WebP (2026-12,
+  // -65% veličine uz isti vizuelni kvalitet) i njihovi .png/.jpg izvori su
+  // uklonjeni. `image` paket nema WebP enkoder, pa se tih fajlova alat više ne
+  // dotiče — pozivi za stare ekstenzije bi i dalje bili no-op (existsSync
+  // guard). app_icon ostaje PNG: ne bundle-uje se u aplikaciji (uklonjen iz
+  // pubspec assets liste), koristi ga samo flutter_launcher_icons sa diska.
   optimizePng('assets/icon/app_icon.png', maxDimension: 512);
 
   // Optimizuj slike kategorija (cvarci, slanina, sunka)

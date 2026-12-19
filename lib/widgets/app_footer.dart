@@ -237,7 +237,7 @@ class AppFooter extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Image.asset(
-              'assets/images/domaci_market_logo_v2.png',
+              'assets/images/domaci_market_logo_v2.webp',
               width: 38,
               height: 38,
               fit: BoxFit.contain,

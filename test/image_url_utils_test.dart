@@ -88,5 +88,65 @@ void main() {
       expect(ImageUrlUtils.thumbnailUrl(''), isNull);
       expect(ImageUrlUtils.transformUrl(''), isNull);
     });
+
+    group('r2ThumbnailUrl — R2 thumb konvencija (uploadovana _400 varijanta)', () {
+      const r2CdnUrl = 'https://cdn.domacimarket.rs/product-images/u1/abc.jpg';
+
+      test('izvodi _400 varijantu pre ekstenzije sa custom CDN domena', () {
+        expect(
+          ImageUrlUtils.r2ThumbnailUrl(r2CdnUrl),
+          'https://cdn.domacimarket.rs/product-images/u1/abc_400.jpg',
+        );
+      });
+
+      test('radi i za r2.dev i cloudflarestorage javne hostove', () {
+        expect(
+          ImageUrlUtils.r2ThumbnailUrl('https://pub-x.r2.dev/farm-gallery/s/a.png'),
+          'https://pub-x.r2.dev/farm-gallery/s/a_400.png',
+        );
+        expect(
+          ImageUrlUtils.r2ThumbnailUrl('https://b.acc.r2.cloudflarestorage.com/p/x.webp'),
+          'https://b.acc.r2.cloudflarestorage.com/p/x_400.webp',
+        );
+      });
+
+      test('NE zavisi od serverTransformsEnabled flaga (thumb je fajl na R2)', () {
+        ImageUrlUtils.serverTransformsEnabled = false;
+        expect(
+          ImageUrlUtils.thumbnailUrl(r2CdnUrl),
+          'https://cdn.domacimarket.rs/product-images/u1/abc_400.jpg',
+        );
+        expect(
+          ImageUrlUtils.iconUrl(r2CdnUrl),
+          'https://cdn.domacimarket.rs/product-images/u1/abc_400.jpg',
+        );
+      });
+
+      test('URL sa query parametrima (profile cache-bust) vraća null', () {
+        expect(ImageUrlUtils.r2ThumbnailUrl('$r2CdnUrl?t=123'), isNull);
+      });
+
+      test('Supabase, eksterni i URL-ovi bez ekstenzije vraćaju null', () {
+        expect(ImageUrlUtils.r2ThumbnailUrl(validSupabaseUrl), isNull);
+        expect(
+          ImageUrlUtils.r2ThumbnailUrl('https://example.com/photo.jpg'),
+          isNull,
+        );
+        expect(
+          ImageUrlUtils.r2ThumbnailUrl('https://cdn.domacimarket.rs/pic/noext'),
+          isNull,
+        );
+        expect(ImageUrlUtils.r2ThumbnailUrl(''), isNull);
+      });
+
+      test('thumbnailUrl bez R2 head sistema i dalje pada na Supabase render', () {
+        // Regression guard za kompoziciju: r2 grana vraća null za ne-R2 URL,
+        // pa transformUrl preuzima posao kada je serverTransformsEnabled=true.
+        expect(
+          ImageUrlUtils.thumbnailUrl(validSupabaseUrl),
+          'https://xyz.supabase.co/storage/v1/render/image/public/products/item123.jpg?width=400&quality=80',
+        );
+      });
+    });
   });
 }

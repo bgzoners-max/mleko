@@ -30,6 +30,23 @@ class ImageCompressionService {
   static const int chatMaxHeight = 1200;
   static const int chatQuality = 75;
 
+  /// Standardne dimenzije za thumbnail varijante koje se uploaduju uz original
+  /// (grid kartice ~400px širine; target: 20–40 KB po slici umesto 70–150 KB).
+  static const int thumbnailMaxWidth = 400;
+  static const int thumbnailMaxHeight = 400;
+  static const int thumbnailQuality = 78;
+
+  /// Kompresuje dodatnu thumbnail varijantu uz kompresovani original (400px).
+  ///
+  /// Ulaz je najčešće već kompresovani original (~1200px) — dodatni decode je
+  /// jeftin, a mrežna ušteda na grid prikazu je 3–8× po slici.
+  Future<Uint8List> compressCardThumbnail(Uint8List inputBytes) => compressImage(
+        inputBytes,
+        maxWidth: thumbnailMaxWidth,
+        maxHeight: thumbnailMaxHeight,
+        quality: thumbnailQuality,
+      );
+
   /// Kompresuje pojedinačnu sliku u čisti JPEG format.
   /// Ako dekodiranje ne uspe (npr. nepoznat binarni format), bezbedno vraća originalne bajtove.
   Future<Uint8List> compressImage(

@@ -51,7 +51,10 @@ void main() {
       'Roboto-Regular': 89960,
       'Roboto-Medium': 90088,
       'Roboto-Bold': 90536,
-      'Roboto-Light': 90008,
+      // Roboto-Light (w300) je namerno uklonjen iz bundle-a 2026-12: nigde u
+      // aplikaciji se ne koristi (tema koristi samo w400/w500/w700 putem
+      // robotoTextTheme). Ne dodavati ga nazad bez stvarne upotrebe — svaki
+      // neiskorišćen weight je +88 KB za sve korisnike.
     };
 
     for (final entry in expectedRobotoSizes.entries) {

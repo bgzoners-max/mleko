@@ -1,7 +1,10 @@
-import 'serbian_postal_codes_data_1.dart';
-import 'serbian_postal_codes_data_2.dart';
-import 'serbian_postal_codes_data_3.dart';
-import 'serbian_postal_codes_data_4.dart';
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:flutter/foundation.dart' show visibleForTesting;
+import 'package:flutter/services.dart' show rootBundle;
+
+import '../services/core/logger_service.dart';
 
 /// Model za poštanski broj, mesto i opciono naselje/selo u Srbiji.
 class PostalCodeEntry {
@@ -22,22 +25,66 @@ class PostalCodeEntry {
 }
 
 /// Centralizovani spisak svih 2043 poštanskih brojeva, mesta i sela u Srbiji.
-/// Pruža instant autocomplete predloge i dvosmernu sinhronizaciju (poštanski broj <-> grad).
+///
+/// Podaci se NE kompajliraju u aplikacioni JS/AOT bundle (~150 KB Dart
+/// konstanti) već se lazy učitavaju iz `assets/data/serbian_postal_codes.json`
+/// (~117 KB, gzip na CDN-u još manje): prvi poziv [ensureLoaded] — bootstrap
+/// aplikacije ili prvi pristup autocomplete formi — ih učita za par
+/// desetina milisekundi. Do tada sve metode bezbedno vraćaju prazne
+/// rezultate (nema predloga / `null` za pretragu) umesto da padaju.
+///
+/// Kanonski izvor podataka je JSON asset (server-side referentna kopija
+/// postoji u Supabase migraciji `20261027100000_serbian_postal_codes.sql`).
 class SerbianPostalCodes {
   SerbianPostalCodes._();
 
-  /// Spisak svih poštanskih unosa u Srbiji.
-  static const List<PostalCodeEntry> all = [
-    ...serbianPostalCodesPart1,
-    ...serbianPostalCodesPart2,
-    ...serbianPostalCodesPart3,
-    ...serbianPostalCodesPart4,
-  ];
+  static const String _assetPath = 'assets/data/serbian_postal_codes.json';
 
-  static final Map<String, String> _byCode = {
-    for (final entry in all)
-      if (entry.isPrimary) entry.code: entry.city,
-  };
+  static List<PostalCodeEntry> _entries = const [];
+  static Map<String, String> _byCode = const {};
+  static Future<void>? _loading;
+
+  /// Učitava poštanske brojeve iz JSON asset-a. Idempotentno: svi pozivi dele
+  /// istu budućnost, pa je bezbedno zvati iz bootstrap-a i iz više widgeta.
+  /// Greške se beleže i ne bacaju — metode ispod bezbedno rade sa praznim setom.
+  static Future<void> ensureLoaded() {
+    return _loading ??= _load();
+  }
+
+  static Future<void> _load() async {
+    try {
+      final raw = await rootBundle.loadString(_assetPath);
+      final decoded = jsonDecode(raw) as Map<String, dynamic>;
+      final rawEntries = (decoded['entries'] as List?) ?? const [];
+      final entries = <PostalCodeEntry>[];
+      final byCode = <String, String>{};
+      for (final rawEntry in rawEntries) {
+        final row = rawEntry as List;
+        if (row.length < 4) continue;
+        final entry = PostalCodeEntry(
+          code: row[0] as String,
+          city: row[1] as String,
+          settlement: row[2] as String,
+          isPrimary: row[3] as bool,
+        );
+        entries.add(entry);
+        if (entry.isPrimary) {
+          byCode[entry.code] = entry.city;
+        }
+      }
+      _entries = entries;
+      _byCode = byCode;
+    } catch (e, st) {
+      LoggerService.warning(
+        'Nije moguće učitati poštanske brojeve iz $_assetPath — autocomplete i '
+        'validacija grada su privremeno bez predloga.',
+        extra: {'error': e.toString(), 'stackTrace': st.toString()},
+      );
+    }
+  }
+
+  /// Spisak svih poštanskih unosa (prazan dok se [ensureLoaded] ne završi).
+  static List<PostalCodeEntry> get all => _entries;
 
   /// Pronalazi matično mesto na osnovu tačnog poštanskog broja.
   static String? cityForCode(String code) {
@@ -86,6 +133,14 @@ class SerbianPostalCodes {
     return results;
   }
 
+  /// Test-only: resetuje učitene podatke i loading budućnost.
+  @visibleForTesting
+  static void resetForTesting() {
+    _loading = null;
+    _entries = const [];
+    _byCode = const {};
+  }
+
   static String _stripDiacritics(String text) {
     return text
         .replaceAll('č', 'c')
@@ -100,4 +155,3 @@ class SerbianPostalCodes {
         .replaceAll('Ž', 'Z');
   }
 }
-

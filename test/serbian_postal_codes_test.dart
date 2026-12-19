@@ -4,6 +4,12 @@ import 'package:mleko/constants/serbian_postal_codes.dart';
 import 'package:mleko/widgets/common/postal_code_autocomplete_field.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  // Podaci se lazy učitavaju iz JSON asset-a (v. SerbianPostalCodes.ensureLoaded):
+  // svi testovi u fajlu dele jedan awaitani load.
+  setUpAll(SerbianPostalCodes.ensureLoaded);
+
   group('SerbianPostalCodes', () {
     test('all contains 2043 entries with valid 5-digit codes and unique (code, city) pairs', () {
       expect(SerbianPostalCodes.all.length, 2043);

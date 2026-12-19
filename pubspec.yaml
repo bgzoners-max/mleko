@@ -62,12 +62,12 @@ flutter:
   assets:
     - assets/google_fonts/
     - assets/geojson/
+    - assets/data/
     - assets/images/
     - assets/images/categories/
     - assets/images/car_brands/
     - assets/images/phone_brands/
     - assets/images/tractor_brands/
-    - assets/icon/
 
   fonts:
     - family: Lucide
