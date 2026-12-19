@@ -14,6 +14,10 @@ import {
   resolveStaticPageSeo,
 } from "./api/_shared/static-seo-pages.js";
 import { enrichDirectorySeoPayload } from "./api/_shared/directory-ssr.js";
+import {
+  getBotCacheKey,
+  serveBotCachedHtml,
+} from "./api/_shared/bot-ssr-cache.js";
 import { onRequestGet as onSellerPreviewRequest } from "./api/seller-preview.js";
 
 export const onRequest: PagesFunction = async (context) => {
@@ -98,25 +102,28 @@ export const onRequest: PagesFunction = async (context) => {
   if (isBot(userAgent)) {
     const seoPayload = resolveStaticPageSeo(pathname, url.searchParams, url.origin);
     if (seoPayload) {
-      const enrichedPayload = await enrichDirectorySeoPayload({
-        pathname,
-        searchParams: url.searchParams,
-        origin: url.origin,
-        env: context.env as any,
-        basePayload: seoPayload,
-      });
-      const headers: Record<string, string> = {
-        "content-type": "text/html; charset=utf-8",
-        "cache-control":
-          "public, max-age=0, s-maxage=3600, stale-while-revalidate=86400",
-        "vary": "User-Agent",
-      };
-      if (enrichedPayload.robots?.startsWith("noindex")) {
-        headers["x-robots-tag"] = enrichedPayload.robots;
-      }
-      return new Response(buildHtml(enrichedPayload), {
-        status: 200,
-        headers,
+      const cacheKey = getBotCacheKey(url);
+      return serveBotCachedHtml(context, cacheKey, async () => {
+        const enrichedPayload = await enrichDirectorySeoPayload({
+          pathname,
+          searchParams: url.searchParams,
+          origin: url.origin,
+          env: context.env as any,
+          basePayload: seoPayload,
+        });
+        const headers: Record<string, string> = {
+          "content-type": "text/html; charset=utf-8",
+          "cache-control":
+            "public, max-age=0, s-maxage=3600, stale-while-revalidate=86400",
+          "vary": "User-Agent",
+        };
+        if (enrichedPayload.robots?.startsWith("noindex")) {
+          headers["x-robots-tag"] = enrichedPayload.robots;
+        }
+        return new Response(buildHtml(enrichedPayload), {
+          status: 200,
+          headers,
+        });
       });
     }
 
@@ -193,15 +200,20 @@ export const onRequest: PagesFunction = async (context) => {
     }
 
     if (!hasFileExtension && !isAssetOrSystemPath && !isKnownStaticOrHtmlRoute) {
-      return new Response(buildNotFoundHtml(pathname, url.origin), {
-        status: 404,
-        headers: {
-          "content-type": "text/html; charset=utf-8",
-          "x-robots-tag": "noindex, nofollow",
-          "cache-control": "public, max-age=0, s-maxage=300",
-          "vary": "User-Agent",
-        },
-      });
+      const cacheKey = getBotCacheKey(url);
+      return serveBotCachedHtml(context, cacheKey, () =>
+        Promise.resolve(
+          new Response(buildNotFoundHtml(pathname, url.origin), {
+            status: 404,
+            headers: {
+              "content-type": "text/html; charset=utf-8",
+              "x-robots-tag": "noindex, nofollow",
+              "cache-control": "public, max-age=0, s-maxage=300",
+              "vary": "User-Agent",
+            },
+          }),
+        ),
+      );
     }
   }
 
