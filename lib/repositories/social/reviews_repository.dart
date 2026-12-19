@@ -106,11 +106,12 @@ class SupabaseReviewsRepository implements ReviewsRepository {
   @override
   Future<({double? avgRating, int reviewCount})?> getProductReviewSummary(
       String productId) async {
-    // 1. Primarno koristi trigger-održavanu tabelu agregata
+    // 1. Primarno koristi trigger-održavane denormalizovane kolone na products
+    //    (migracija 20261219120000; ranije posebna product_review_summary tabela)
     final summary = await _client
-        .from('product_review_summary')
+        .from('products')
         .select('avg_rating, review_count')
-        .eq('product_id', productId)
+        .eq('id', productId)
         .maybeSingle();
     if (summary != null) {
       final count = (summary['review_count'] as num?)?.toInt() ?? 0;
@@ -120,7 +121,7 @@ class SupabaseReviewsRepository implements ReviewsRepository {
         reviewCount: count
       );
     }
-    // 2. Fallback na RPC agregat
+    // 2. Fallback na RPC agregat (npr. proizvod upravo obrisan)
     final res = await _client.rpc(
       'get_product_stats',
       params: {'p_product_id': productId},

@@ -31,13 +31,26 @@ Sve prošlo: `flutter analyze --fatal-infos` (0 nalaza) · `flutter test` (+1052
 - Lucide/CupertinoIcons/MaterialIcons fontovi već se tree-shake-uju pri release build-u (ne treba ručno subsetovati).
 - Chat slike koriste privatni Supabase `chat-images` bucket sa signed URL-ovima — izvan R2 thumb konvencije (namerno).
 
+### Krug 3 — Denormalizovani product agregati (2026-12-19)
+| Izmena | Efekat |
+|---|---|
+| Kolone `order_count` / `review_count` / `avg_rating` dodate na `public.products` (`20261219120000_denormalize_product_aggregates.sql`) | „Popularno" bedž konačno identičan na home feedu i kategorijama; view/RPC-ovi čitaju kolone bez JOIN-ova na summary tabele |
+| Kanonski predikat `is_order_counted_status()` (`accepted, shipped, delivered, archived, arhivirano`) | Jedan izvor istine za brojane statuse (pre: view 5 statusa, RPC 2, legacy funkcija 2) |
+| Triggeri `adjust_product_order_summary`, `maintain_product_order_summary`, `maintain_order_items_summary`, `recompute_product_review_summary` sada pišu direktno u kolone na `products` | Bez duplih upisa na svakoj promeni porudžbine/recenzije (summary side-tabele uklonjene) |
+| `products_with_ratings`, `get_home_products`, `search_products_fts`, `get_product_stats`, `get_product_order_count` prebačeni na kolone | `ORDER BY order_count` kroz view može koristiti novi indeks umesto in-memory sort-a |
+| Indeks `products (order_count DESC, created_at DESC)` | Brže sortiranje po popularnosti na home feedu |
+| Stare tabele `product_order_summary` / `product_review_summary` drop-ovane | Jedan izvor istine, manja RLS površina |
+| Klijentski REVOKE na kolone (`anon`/`authenticated` ne mogu direktno menjat brojače) | Column-level zaštita paritetna staroj REVOKE+RLS zaštiti |
+| Backfill deterministički (identično paket_1 re-sync brojačima) | Brojači ostaju identični trenutnoj produkciji posle primene |
+
+Dokumentovano u `CHANGELOG.md` ([Nepotpisano] - 2026-12-19). Migracija je push-ovana na `master` i primenjena na produkciji (`supabase db push` usledila CI pipeline-a).
+
 ## Sledeći koraci (po prioritetu)
 
-1. **D) Denormalizacija `order_count` / `avg_rating` / `review_count` na `products`** — trenutno `products_with_ratings` view svaki upit plaća 2 agregacije preko `reviews`+`orders`; `get_home_products` RPC sort bez indeksa; **nekonzistentni statusi: view broji 5 statusa, RPC samo 2** („Popularno" bedž se razlikuje home vs kategorija!). Plan: kolone + trigeri na `reviews`/`orders`, view na kolone, ujednačiti status listu, indeks `(order_count DESC, created_at DESC)`. Posle migracije obavezno `dart run tool/squash_migrations.dart` (bez `--check`) da se regeneriše `supabase/schema.sql` snapshot, pa `supabase db push`.
-2. **SSR bot keširanje** — u `functions/_middleware.ts` dodati `caches.default` (`waitUntil(ctx.cache.put(...))`) SAMO za bot grane (bot-only ključ npr. `?__botssr=1` da ljudski SPA tok nikad ne dobije keširani SSR HTML); TTL 300 s.
-3. **WASM pilot** — `flutter build web --release --wasm` (JS fallback automatski); `web/_headers` već ima pravila za `main.dart.wasm`.
-4. (Opciono) `ImageCodecs`/Canvas kompresija za web umesto `image` paketa u `ImageCompressionService` (conditional import `*_web.dart`/`*_io.dart`) — skida još ~1,5 MB iz JS bundla.
-5. (Opciono) Cache-Control na SSR direktorijum odgovorima — pažljivo (vidi tačku 2, bezbednije kroz eksplicitni Cache API).
+1. **SSR bot keširanje** — u `functions/_middleware.ts` dodati `caches.default` (`waitUntil(ctx.cache.put(...))`) SAMO za bot grane (bot-only ključ npr. `?__botssr=1` da ljudski SPA tok nikad ne dobije keširani SSR HTML); TTL 300 s.
+2. **WASM pilot** — `flutter build web --release --wasm` (JS fallback automatski); `web/_headers` već ima pravila za `main.dart.wasm`.
+3. (Opciono) `ImageCodecs`/Canvas kompresija za web umesto `image` paketa u `ImageCompressionService` (conditional import `*_web.dart`/`*_io.dart`) — skida još ~1,5 MB iz JS bundla.
+4. (Opciono) Cache-Control na SSR direktorijum odgovorima — pažljivo (vidi tačku 1, bezbednije kroz eksplicitni Cache API).
 
 ## Deploy napomene
 - `functions/` izmene idu automatski prvim `npm run deploy:all` (wrangler čita root `./functions`).

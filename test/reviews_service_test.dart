@@ -172,10 +172,10 @@ void main() {
       expect(await service.getAverageRatingForSeller('s1'), 4.0);
     });
 
-    test('getAverageRatingForProduct koristi agregatnu tabelu kada postoji',
+    test('getAverageRatingForProduct koristi denormalizovane kolone sa products',
         () async {
       final mock = MockHttpHandlerClient((req, body) async {
-        if (req.url.path.contains('product_review_summary')) {
+        if (req.url.path.contains('/products')) {
           return _jsonResponse(
               jsonEncode({'avg_rating': 4.67, 'review_count': 3}));
         }
@@ -186,12 +186,12 @@ void main() {
       expect(await service.getAverageRatingForProduct('p1'), 4.67);
     });
 
-    test('getAverageRatingForProduct pada na RPC kada agregat ne postoji',
+    test('getAverageRatingForProduct pada na RPC kada proizvod ne postoji',
         () async {
       final requests = <http.BaseRequest>[];
       final mock = MockHttpHandlerClient((req, body) async {
         requests.add(req);
-        if (req.url.path.contains('product_review_summary')) {
+        if (req.url.path.contains('/products')) {
           return _jsonResponse('[]');
         }
         if (req.url.path.contains('/rpc/')) {
@@ -209,9 +209,9 @@ void main() {
 
     test('getAverageRatingForProduct vraća null za nula recenzija', () async {
       final mock = MockHttpHandlerClient((req, body) async {
-        if (req.url.path.contains('product_review_summary')) {
+        if (req.url.path.contains('/products')) {
           return _jsonResponse(
-              jsonEncode({'avg_rating': null, 'review_count': 0}));
+              jsonEncode({'avg_rating': 0, 'review_count': 0}));
         }
         return _jsonResponse('[]');
       });

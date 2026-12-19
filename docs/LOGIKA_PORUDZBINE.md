@@ -133,7 +133,7 @@ Napomena: kolona `prefer_call` i dalje postoji u bazi radi kompatibilnosti, ali 
    - **Funkcija:** `public.handle_order_retention()`
    - Uslov: `status = 'archived'` i `expires_at IS NOT NULL AND expires_at <= now()`.
    - Akcija:
-     - Pre brisanja orders ažurira i čisti brojače u `public.product_order_summary`.
+     - Brojač `products.order_count` automatski održavaju trigeri `trg_maintain_product_order_summary` (INSERT/UPDATE na `orders`), `trg_maintain_product_order_summary_before_delete` (BEFORE DELETE na `orders` — skida brojač pre CASCADE brisanja stavki) i `trg_maintain_order_items_summary` (na `order_items`) — broje se porudžbine u statusima `accepted, shipped, delivered, archived, arhivirano` (kanonska lista u `is_order_counted_status`).
      - `DELETE FROM public.orders` briše redove koji su u arhivi i kojima je istekao `expires_at` (12 meseci od kreiranja).
      - Povezani `order_items` i `order_status_audit_logs` se automatski brišu putem **ON DELETE CASCADE**.
 

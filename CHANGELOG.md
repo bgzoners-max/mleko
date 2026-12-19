@@ -3,6 +3,15 @@
 Sve značajne promene na projektu **Domaći Market** (`mleko`) dokumentuju se u ovom fajlu.
 Format prati [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [Nepotpisano] - 2026-12-19 — Denormalizacija product agregata (performanse, krug 3)
+
+### Changed
+- **`order_count` / `review_count` / `avg_rating` sada kolone na `products`** (`20261219120000_denormalize_product_aggregates.sql`): brojači socijalnog dokaza održavani su triggerima direktno na tabeli proizvoda pod **jednom kanonskom listom brojanih statusa** (`accepted, shipped, delivered, archived, arhivirano` — nova helper funkcija `is_order_counted_status()`). `products_with_ratings` view, `get_home_products`, `search_products_fts`, `get_product_stats` i legacy `get_product_order_count` čitaju kolone bez JOIN-ova na dve summary side-tabele — „Popularno" bedž je konačno identičan na home feedu i kategorijama. Summary tabele `product_order_summary` i `product_review_summary` su uklonjene (jedan izvor istine, manje RLS površine, duplo manje upisa po promeni porudžbine/recenzije). Dodat indeks `products (order_count DESC, created_at DESC)` kojim `ORDER BY order_count` kroz view sada može da se servira indeksom umesto in-memory sortom.
+- **`ReviewsService`/`reviews_repository`**: `getAverageRatingForProduct` čita denormalizovane kolone sa `products` umesto summary tabele (fallback na `get_product_stats` RPC zadržan).
+
+### Security & Hardening
+- **Column-level REVOKE** na `products(order_count, review_count, avg_rating)` za `anon`/`authenticated` — klijenti ne mogu da inflate-uju brojače kroz PostgREST INSERT/UPDATE (paritet sa starom REVOKE+RLS zaštitom summary tabela); kolone se popunjavaju isključivo triggerima (SECURITY DEFINER).
+
 ## [Nepotpisano] - 2026-12-08 — Bezbednosna revizija baze (profiles.role, products INSERT)
 
 ### Security & Hardening

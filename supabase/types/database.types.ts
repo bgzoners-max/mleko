@@ -579,80 +579,16 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
-                },"product_order_summary": {
-                  Row: {
-                    "order_count": number,"product_id": string
-                  }
-                  ComputedFields: never
-                  Insert: {
-                    "order_count"?: number,"product_id": string
-                  }
-                  Update: {
-                    "order_count"?: number,"product_id"?: string
-                  }
-                  Relationships: [
-                    {
-      foreignKeyName: "product_order_summary_product_id_fkey"
-      columns: ["product_id"]
-isOneToOne: true
-      referencedRelation: "product_listing_autoflags"
-      referencedColumns: ["product_id"]
-    },{
-      foreignKeyName: "product_order_summary_product_id_fkey"
-      columns: ["product_id"]
-isOneToOne: true
-      referencedRelation: "products"
-      referencedColumns: ["id"]
-    },{
-      foreignKeyName: "product_order_summary_product_id_fkey"
-      columns: ["product_id"]
-isOneToOne: true
-      referencedRelation: "products_with_ratings"
-      referencedColumns: ["id"]
-    }
-                  ]
-                },"product_review_summary": {
-                  Row: {
-                    "avg_rating": number,"product_id": string,"review_count": number
-                  }
-                  ComputedFields: never
-                  Insert: {
-                    "avg_rating"?: number,"product_id": string,"review_count"?: number
-                  }
-                  Update: {
-                    "avg_rating"?: number,"product_id"?: string,"review_count"?: number
-                  }
-                  Relationships: [
-                    {
-      foreignKeyName: "product_review_summary_product_id_fkey"
-      columns: ["product_id"]
-isOneToOne: true
-      referencedRelation: "product_listing_autoflags"
-      referencedColumns: ["product_id"]
-    },{
-      foreignKeyName: "product_review_summary_product_id_fkey"
-      columns: ["product_id"]
-isOneToOne: true
-      referencedRelation: "products"
-      referencedColumns: ["id"]
-    },{
-      foreignKeyName: "product_review_summary_product_id_fkey"
-      columns: ["product_id"]
-isOneToOne: true
-      referencedRelation: "products_with_ratings"
-      referencedColumns: ["id"]
-    }
-                  ]
                 },"products": {
                   Row: {
-                    "available_kg": number | null,"available_now": boolean | null,"category": string,"created_at": string | null,"delivery_mode": string,"description": string | null,"id": string,"image_urls": (string)[] | null,"is_domestic": boolean | null,"location": string,"min_order_kg": number | null,"name": string,"order_step": number,"origin": string,"pickup_options": (string)[] | null,"price_per_kg": number,"search_vector": unknown,"seller_id": string,"shelf_life_days": number,"unit_type": string,"variants": NonNullable<Json>
+                    "available_kg": number | null,"available_now": boolean | null,"avg_rating": number,"category": string,"created_at": string | null,"delivery_mode": string,"description": string | null,"id": string,"image_urls": (string)[] | null,"is_domestic": boolean | null,"location": string,"min_order_kg": number | null,"name": string,"order_count": number,"order_step": number,"origin": string,"pickup_options": (string)[] | null,"price_per_kg": number,"review_count": number,"search_vector": unknown,"seller_id": string,"shelf_life_days": number,"unit_type": string,"variants": NonNullable<Json>
                   }
                   ComputedFields: never
                   Insert: {
-                    "available_kg"?: number | null,"available_now"?: boolean | null,"category": string,"created_at"?: string | null,"delivery_mode"?: string,"description"?: string | null,"id"?: string,"image_urls"?: (string)[] | null,"is_domestic"?: boolean | null,"location": string,"min_order_kg"?: number | null,"name": string,"order_step"?: number,"origin"?: string,"pickup_options"?: (string)[] | null,"price_per_kg": number,"search_vector"?: unknown,"seller_id": string,"shelf_life_days"?: number,"unit_type"?: string,"variants"?: NonNullable<Json>
+                    "available_kg"?: number | null,"available_now"?: boolean | null,"avg_rating"?: number,"category": string,"created_at"?: string | null,"delivery_mode"?: string,"description"?: string | null,"id"?: string,"image_urls"?: (string)[] | null,"is_domestic"?: boolean | null,"location": string,"min_order_kg"?: number | null,"name": string,"order_count"?: number,"order_step"?: number,"origin"?: string,"pickup_options"?: (string)[] | null,"price_per_kg": number,"review_count"?: number,"search_vector"?: unknown,"seller_id": string,"shelf_life_days"?: number,"unit_type"?: string,"variants"?: NonNullable<Json>
                   }
                   Update: {
-                    "available_kg"?: number | null,"available_now"?: boolean | null,"category"?: string,"created_at"?: string | null,"delivery_mode"?: string,"description"?: string | null,"id"?: string,"image_urls"?: (string)[] | null,"is_domestic"?: boolean | null,"location"?: string,"min_order_kg"?: number | null,"name"?: string,"order_step"?: number,"origin"?: string,"pickup_options"?: (string)[] | null,"price_per_kg"?: number,"search_vector"?: unknown,"seller_id"?: string,"shelf_life_days"?: number,"unit_type"?: string,"variants"?: NonNullable<Json>
+                    "available_kg"?: number | null,"available_now"?: boolean | null,"avg_rating"?: number,"category"?: string,"created_at"?: string | null,"delivery_mode"?: string,"description"?: string | null,"id"?: string,"image_urls"?: (string)[] | null,"is_domestic"?: boolean | null,"location"?: string,"min_order_kg"?: number | null,"name"?: string,"order_count"?: number,"order_step"?: number,"origin"?: string,"pickup_options"?: (string)[] | null,"price_per_kg"?: number,"review_count"?: number,"search_vector"?: unknown,"seller_id"?: string,"shelf_life_days"?: number,"unit_type"?: string,"variants"?: NonNullable<Json>
                   }
                   Relationships: [
                     
@@ -840,7 +776,7 @@ isOneToOne: false
                   ]
                 },"products_with_ratings": {
                   Row: {
-                    "available_kg": number | null,"available_now": boolean | null,"avg_rating": number | null,"category": string,"created_at": string | null,"delivery_mode": string,"description": string | null,"id": string,"image_urls": (string)[] | null,"is_domestic": boolean | null,"location": string,"min_order_kg": number | null,"name": string,"order_count": number | null,"order_step": number,"pickup_options": (string)[] | null,"price_per_kg": number,"review_count": number | null,"seller_id": string,"seller_is_verified": boolean | null,"unit_type": string,"variants": NonNullable<Json>
+                    "available_kg": number | null,"available_now": boolean | null,"avg_rating": number,"category": string,"created_at": string | null,"delivery_mode": string,"description": string | null,"id": string,"image_urls": (string)[] | null,"is_domestic": boolean | null,"location": string,"min_order_kg": number | null,"name": string,"order_count": number,"order_step": number,"pickup_options": (string)[] | null,"price_per_kg": number,"review_count": number,"seller_id": string,"seller_is_verified": boolean | null,"unit_type": string,"variants": NonNullable<Json>
                   }
                   ComputedFields: never
                   Relationships: [
@@ -1118,7 +1054,7 @@ isOneToOne: false
 { Args: { "p_user_id": string }; Returns: {
               "available_kg": number | null,
 "available_now": boolean | null,
-"avg_rating": number | null,
+"avg_rating": number,
 "category": string,
 "created_at": string | null,
 "delivery_mode": string,
@@ -1129,11 +1065,11 @@ isOneToOne: false
 "location": string,
 "min_order_kg": number | null,
 "name": string,
-"order_count": number | null,
+"order_count": number,
 "order_step": number,
 "pickup_options": (string)[] | null,
 "price_per_kg": number,
-"review_count": number | null,
+"review_count": number,
 "seller_id": string,
 "seller_is_verified": boolean | null,
 "unit_type": string,
@@ -1152,7 +1088,7 @@ isOneToOne: false
 { Args: { "p_exclude_product_id": string,"p_limit"?: number,"p_seller_id": string }; Returns: {
               "available_kg": number | null,
 "available_now": boolean | null,
-"avg_rating": number | null,
+"avg_rating": number,
 "category": string,
 "created_at": string | null,
 "delivery_mode": string,
@@ -1163,11 +1099,11 @@ isOneToOne: false
 "location": string,
 "min_order_kg": number | null,
 "name": string,
-"order_count": number | null,
+"order_count": number,
 "order_step": number,
 "pickup_options": (string)[] | null,
 "price_per_kg": number,
-"review_count": number | null,
+"review_count": number,
 "seller_id": string,
 "seller_is_verified": boolean | null,
 "unit_type": string,
@@ -1225,6 +1161,9 @@ isOneToOne: false
 "is_admin_or_service_role":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },
+"is_order_counted_status":
+{ Args: { "p_status": string }; Returns: boolean
+                           },
 "is_seller_verified":
 { Args: { "p_seller_id": string }; Returns: boolean
                            },
@@ -1263,7 +1202,7 @@ isOneToOne: false
 { Args: { "p_available_now"?: boolean,"p_category"?: string,"p_exclude_seller_id"?: string,"p_limit"?: number,"p_offset"?: number,"p_query": string,"p_region"?: string }; Returns: {
               "available_kg": number | null,
 "available_now": boolean | null,
-"avg_rating": number | null,
+"avg_rating": number,
 "category": string,
 "created_at": string | null,
 "delivery_mode": string,
@@ -1274,11 +1213,11 @@ isOneToOne: false
 "location": string,
 "min_order_kg": number | null,
 "name": string,
-"order_count": number | null,
+"order_count": number,
 "order_step": number,
 "pickup_options": (string)[] | null,
 "price_per_kg": number,
-"review_count": number | null,
+"review_count": number,
 "seller_id": string,
 "seller_is_verified": boolean | null,
 "unit_type": string,
