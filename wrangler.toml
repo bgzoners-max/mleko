@@ -7,8 +7,8 @@ pages_build_dir = "build/cloudflare-deploy"
     R2_PUBLIC_BASE_URL = "https://cdn.domacimarket.rs"
   [env.production.kv_namespaces]
     binding = "RATE_LIMIT_KV"
-    id = "<RATE_LIMIT_KV_NAMESPACE_ID>"
-    preview_id = "<RATE_LIMIT_KV_PREVIEW_NAMESPACE_ID>"
+    id = "4b63174b558746b4a8439185dc1fb9f4"
+    preview_id = " placeholder za preview "
 
 [[r2_buckets]]
   binding = "MEDIA_BUCKET"
