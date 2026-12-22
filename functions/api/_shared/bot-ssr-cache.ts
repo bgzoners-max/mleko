@@ -9,6 +9,7 @@
 //   https://www.domacimarket.rs/classifieds?category=mleko&__botssr=1
 
 export const BOT_SSR_CACHE_TTL_SECONDS = 300;
+export const BOT_SSR_CACHE_TTL_STATIC_SECONDS = 3600; // 1h za statične javne strane
 
 export function getBotCacheKey(url: URL): string {
   const keyUrl = new URL(url);
@@ -44,6 +45,7 @@ export async function serveBotCachedHtml(
   cacheKey: string,
   generate: () => Response | Promise<Response>,
   cacheStorage?: Cache | null,
+  ttlSeconds: number = BOT_SSR_CACHE_TTL_SECONDS,
 ): Promise<Response> {
   const storage = cacheStorage ?? getCacheStorage();
   if (storage) {
@@ -58,10 +60,7 @@ export async function serveBotCachedHtml(
   if (targetStorage) {
     const clone = response.clone();
     const headers = new Headers(clone.headers);
-    headers.set(
-      "cache-control",
-      `public, max-age=${BOT_SSR_CACHE_TTL_SECONDS}`,
-    );
+    headers.set("cache-control", `public, max-age=${ttlSeconds}`);
     const cacheResponse = new Response(clone.body, {
       status: clone.status,
       statusText: clone.statusText,

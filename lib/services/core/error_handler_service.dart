@@ -119,10 +119,12 @@ class ErrorHandlerService {
     _lastErrorTimes[key] = now;
 
     final count = _errorCounts[key]!;
-    if (count >= 5) {
+    if (count >= 3) {
       LoggerService.warning(
         'Česta greška: $key ($count) u poslednjih 10s',
       );
+    }
+    if (count >= 5) {
       _errorCounts[key] = 0; // Resetuj brojač kako ne bi spamovao log
     }
   }

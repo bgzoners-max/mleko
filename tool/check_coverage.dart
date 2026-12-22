@@ -18,6 +18,9 @@ import 'dart:io';
 /// fajl u tom folderu nije ukljucen u coverage, pa podizanje ne blokira build.
 const Map<String, double> folderGates = {
   'lib/services/orders': 35.0,
+  'lib/services/catalog': 30.0,
+  'lib/services/media': 30.0,
+  'lib/services/auth': 35.0,
   'lib/utils': 45.0,
 };
 

@@ -21,6 +21,10 @@ export interface UploadEnv {
   SUPABASE_URL?: string;
   SUPABASE_ANON_KEY?: string;
   R2_PUBLIC_BASE_URL?: string;
+  RATE_LIMIT_KV?: {
+    get(key: string): Promise<string | null>;
+    put(key: string, value: string, opts?: { expirationTtl?: number }): Promise<void>;
+  };
 }
 
 export interface UploadContext {
@@ -408,33 +412,87 @@ async function readBodyWithinLimit(
   return { ok: true, bytes: combined };
 }
 
-// --- Rate limiting (best-effort, per-isolate) --------------------------------
-// Cloudflare Pages Functions nemaju globalno stanje bez KV/Durable Objects,
-// pa ovo ograničenje važi po izolatu — sprečava burst zloupotrebe jedne
-// sesije, ali ne i globalne kvote (za to bi trebao KV binding, npr.
-// `RATE_LIMIT_KV`). Svrha: podići prag od spontanog napada na skupocan
-// upis od 10 MB po zahtevu.
+// --- Rate limiting (KV-backed sa in-memory fallback) -------------------------
+// Cloudflare Pages Functions nemaju globalno stanje bez KV/Durable Objects.
+// Kada je RATE_LIMIT_KV konfigurisan, ograničenje je globalno preko svih
+// izolata. Inače se koristi per-isolate in-memory mapa kao fallback.
 const UPLOAD_RATE_LIMIT = { maxRequests: 20, windowMs: 5 * 60 * 1000 };
-const uploadAttempts = new Map<string, number[]>(); // userId -> timestamp[]
+const DELETE_RATE_LIMIT = { maxRequests: 60, windowMs: 5 * 60 * 1000 };
+const uploadAttempts = new Map<string, number[]>(); // userId -> timestamp[] (fallback)
 
-function checkUploadRateLimit(userId: string): boolean {
-  const now = Date.now();
-  const windowStart = now - UPLOAD_RATE_LIMIT.windowMs;
-  const attempts = (uploadAttempts.get(userId) ?? []).filter((t) => t > windowStart);
-  if (attempts.length >= UPLOAD_RATE_LIMIT.maxRequests) {
-    uploadAttempts.set(userId, attempts);
-    return false;
+function rateLimitKey(kind: 'upload' | 'delete', userId: string): string {
+  return `rate_limit:${kind}:${userId}`;
+}
+
+async function getStoredAttempts(
+  env: UploadEnv,
+  key: string,
+): Promise<number[]> {
+  if (env.RATE_LIMIT_KV) {
+    try {
+      const raw = await env.RATE_LIMIT_KV.get(key);
+      if (raw) {
+        const parsed = JSON.parse(raw) as number[];
+        return Array.isArray(parsed) ? parsed : [];
+      }
+    } catch {
+      // KV greška — padamo na in-memory fallback ispod
+    }
   }
-  attempts.push(now);
-  uploadAttempts.set(userId, attempts);
+  return uploadAttempts.get(key) ?? [];
+}
+
+async function storeAttempts(
+  env: UploadEnv,
+  key: string,
+  attempts: number[],
+  windowMs: number,
+): Promise<void> {
+  if (env.RATE_LIMIT_KV) {
+    try {
+      const ttlSeconds = Math.ceil(windowMs / 1000);
+      await env.RATE_LIMIT_KV.put(key, JSON.stringify(attempts), {
+        expirationTtl: ttlSeconds,
+      });
+      return;
+    } catch {
+      // KV greška — zapažamo u in-memory kao fallback
+    }
+  }
+  uploadAttempts.set(key, attempts);
   // Povremeno čišćenje mape da ne raste neograničeno sa isteklim unosima.
   if (uploadAttempts.size > 1000) {
-    for (const [key, stamps] of uploadAttempts) {
+    const now = Date.now();
+    const windowStart = now - windowMs;
+    for (const [k, stamps] of uploadAttempts) {
       if (!stamps.some((t) => t > windowStart)) {
-        uploadAttempts.delete(key);
+        uploadAttempts.delete(k);
       }
     }
   }
+}
+
+async function checkRateLimit(
+  env: UploadEnv,
+  kind: 'upload' | 'delete',
+  userId: string,
+): Promise<boolean> {
+  const now = Date.now();
+  const cfg = kind === 'upload' ? UPLOAD_RATE_LIMIT : DELETE_RATE_LIMIT;
+  const windowStart = now - cfg.windowMs;
+  const key = rateLimitKey(kind, userId);
+
+  const attempts = (await getStoredAttempts(env, key)).filter(
+    (t) => t > windowStart,
+  );
+
+  if (attempts.length >= cfg.maxRequests) {
+    await storeAttempts(env, key, attempts, cfg.windowMs);
+    return false;
+  }
+
+  attempts.push(now);
+  await storeAttempts(env, key, attempts, cfg.windowMs);
   return true;
 }
 
@@ -479,13 +537,30 @@ export async function handleUploadRequest(
       );
     }
 
-    // Rate limit samo za skupoci POST (upis); DELETE je jeftin i retko.
-    if (request.method === 'POST' && !checkUploadRateLimit(authResult.user.id)) {
-      return jsonResponse(
-        { error: 'Previše otpremanja u kratkom periodu. Pokušajte ponovo za nekoliko minuta.' },
-        429,
-        cors.headers,
-      );
+    // Rate limit za POST (upis) i DELETE (brisanje) — KV-globalno,
+    // per-isolate in-memory kao fallback. DELETE ima dozvoljenu veći prag.
+    if (request.method === 'POST') {
+      if (!(await checkRateLimit(env, 'upload', authResult.user.id))) {
+        return jsonResponse(
+          {
+            error:
+              'Previše otpremanja u kratkom periodu. Pokušajte ponovo za nekoliko minuta.',
+          },
+          429,
+          cors.headers,
+        );
+      }
+    } else if (request.method === 'DELETE') {
+      if (!(await checkRateLimit(env, 'delete', authResult.user.id))) {
+        return jsonResponse(
+          {
+            error:
+              'Previše brisanja u kratkom periodu. Pokušajte ponovo za nekoliko minuta.',
+          },
+          429,
+          cors.headers,
+        );
+      }
     }
 
     const url = new URL(request.url);

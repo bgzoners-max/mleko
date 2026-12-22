@@ -45,6 +45,7 @@ class MockBucket implements MediaBucket {
 
 function makeAuthFetcher(
   mode: "valid" | "anonymous" | "invalid",
+  userId = USER_ID,
 ): typeof fetch {
   return async (input, init) => {
     const url = typeof input === "string" ? input : input.toString();
@@ -62,7 +63,7 @@ function makeAuthFetcher(
     if (mode === "anonymous") {
       return new Response(
         JSON.stringify({
-          id: USER_ID,
+          id: userId,
           is_anonymous: true,
           app_metadata: { provider: "anonymous" },
         }),
@@ -71,7 +72,7 @@ function makeAuthFetcher(
     }
     return new Response(
       JSON.stringify({
-        id: USER_ID,
+        id: userId,
         is_anonymous: false,
         app_metadata: { provider: "email" },
       }),
@@ -441,5 +442,162 @@ Deno.test("upload uses R2_PUBLIC_BASE_URL override when provided without trailin
     body.url,
     `https://media.domacimarket.rs/product-images/${USER_ID}/p2.jpg`,
   );
+});
+
+Deno.test("upload rate limit rejects requests after 20 per 5-minute window", async () => {
+  const bucket = new MockBucket();
+  const env = makeEnv(bucket);
+  const rateLimitedUserId = "33333333-3333-4333-8333-333333333333";
+
+  // 20 uspešnih otpremanja
+  for (let i = 0; i < 20; i++) {
+    const res = await handleUploadRequest(
+      new Request(
+        `https://www.domacimarket.rs/api/upload?path=product-images/${rateLimitedUserId}/r${i}.jpg`,
+        {
+          method: "POST",
+          headers: {
+            Authorization: "Bearer valid-jwt",
+            "Content-Type": "image/jpeg",
+          },
+          body: VALID_JPEG,
+        },
+      ),
+      env,
+      { fetchImpl: makeAuthFetcher("valid", rateLimitedUserId) },
+    );
+    assertEquals(res.status, 200, `Otpremanje ${i} bi trebalo da uspe`);
+  }
+
+  // 21. otpremanje bi trebalo biti rate-limitovano (429)
+  const res = await handleUploadRequest(
+    new Request(
+      `https://www.domacimarket.rs/api/upload?path=product-images/${rateLimitedUserId}/r20.jpg`,
+      {
+        method: "POST",
+        headers: {
+          Authorization: "Bearer valid-jwt",
+          "Content-Type": "image/jpeg",
+        },
+        body: VALID_JPEG,
+      },
+    ),
+    env,
+    { fetchImpl: makeAuthFetcher("valid", rateLimitedUserId) },
+  );
+  assertEquals(res.status, 429);
+  assertEquals(bucket.putCalls.length, 20);
+});
+
+Deno.test("delete rate limit rejects requests after 60 per 5-minute window", async () => {
+  const bucket = new MockBucket();
+  const env = makeEnv(bucket);
+  const rateLimitedUserId = "44444444-4444-4444-8444-444444444444";
+
+  // Prvo otpremimo jedan fajl kojeg ćemo brisati
+  await handleUploadRequest(
+    new Request(
+      `https://www.domacimarket.rs/api/upload?path=product-images/${rateLimitedUserId}/d1.jpg`,
+      {
+        method: "POST",
+        headers: {
+          Authorization: "Bearer valid-jwt",
+          "Content-Type": "image/jpeg",
+        },
+        body: VALID_JPEG,
+      },
+    ),
+    env,
+    { fetchImpl: makeAuthFetcher("valid", rateLimitedUserId) },
+  );
+
+  // 60 uspešnih brisanja
+  for (let i = 0; i < 60; i++) {
+    const res = await handleUploadRequest(
+      new Request(
+        `https://www.domacimarket.rs/api/upload?path=product-images/${rateLimitedUserId}/d1.jpg`,
+        {
+          method: "DELETE",
+          headers: { Authorization: "Bearer valid-jwt" },
+        },
+      ),
+      env,
+      { fetchImpl: makeAuthFetcher("valid", rateLimitedUserId) },
+    );
+    assertEquals(res.status, 200, `Brisanje ${i} bi trebalo da uspe`);
+  }
+
+  // 61. brisanje bi trebalo biti rate-limitovano (429)
+  const res = await handleUploadRequest(
+    new Request(
+      `https://www.domacimarket.rs/api/upload?path=product-images/${rateLimitedUserId}/d1.jpg`,
+      {
+        method: "DELETE",
+        headers: { Authorization: "Bearer valid-jwt" },
+      },
+    ),
+    env,
+    { fetchImpl: makeAuthFetcher("valid", rateLimitedUserId) },
+  );
+  assertEquals(res.status, 429);
+});
+
+Deno.test("upload uses KV-backed rate limiting when RATE_LIMIT_KV is provided", async () => {
+  const kvStore = new Map<string, string>();
+  const kv = {
+    get: async (key: string): Promise<string | null> =>
+      kvStore.get(key) ?? null,
+    put: async (
+      key: string,
+      value: string,
+      opts?: { expirationTtl?: number },
+    ): Promise<void> => {
+      kvStore.set(key, value);
+    },
+  };
+  const bucket = new MockBucket();
+  const env: UploadEnv = {
+    ...makeEnv(bucket),
+    RATE_LIMIT_KV: kv,
+  };
+  const rateLimitedUserId = "55555555-5555-4555-8555-555555555555";
+
+  // 20 uspešnih otpremanja kroz KV
+  for (let i = 0; i < 20; i++) {
+    const res = await handleUploadRequest(
+      new Request(
+        `https://www.domacimarket.rs/api/upload?path=product-images/${rateLimitedUserId}/kv${i}.jpg`,
+        {
+          method: "POST",
+          headers: {
+            Authorization: "Bearer valid-jwt",
+            "Content-Type": "image/jpeg",
+          },
+          body: VALID_JPEG,
+        },
+      ),
+      env,
+      { fetchImpl: makeAuthFetcher("valid", rateLimitedUserId) },
+    );
+    assertEquals(res.status, 200, `KV otpremanje ${i} bi trebalo da uspe`);
+  }
+
+  // 21. bi trebalo biti rate-limitovano kroz KV (429)
+  const res = await handleUploadRequest(
+    new Request(
+      `https://www.domacimarket.rs/api/upload?path=product-images/${rateLimitedUserId}/kv20.jpg`,
+      {
+        method: "POST",
+        headers: {
+          Authorization: "Bearer valid-jwt",
+          "Content-Type": "image/jpeg",
+        },
+        body: VALID_JPEG,
+      },
+    ),
+    env,
+    { fetchImpl: makeAuthFetcher("valid", rateLimitedUserId) },
+  );
+  assertEquals(res.status, 429);
 });
 
