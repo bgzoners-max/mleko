@@ -71,6 +71,7 @@ class AppMapTiles {
       _cachedSerbiaContour = parsed;
       return parsed;
     } catch (_) {
+      _serbiaContourFuture = null;
       return const [];
     }
   }
@@ -111,8 +112,21 @@ class AppMapTiles {
   }
 }
 
-class _SerbiaContourLayer extends StatelessWidget {
+class _SerbiaContourLayer extends StatefulWidget {
   const _SerbiaContourLayer();
+
+  @override
+  State<_SerbiaContourLayer> createState() => _SerbiaContourLayerState();
+}
+
+class _SerbiaContourLayerState extends State<_SerbiaContourLayer> {
+  late final Future<List<LatLng>> _contourFuture;
+
+  @override
+  void initState() {
+    super.initState();
+    _contourFuture = AppMapTiles.loadSerbiaContourPoints();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -124,7 +138,7 @@ class _SerbiaContourLayer extends StatelessWidget {
 
     return FutureBuilder<List<LatLng>>(
       initialData: AppMapTiles.cachedContourPoints,
-      future: AppMapTiles.loadSerbiaContourPoints(),
+      future: _contourFuture,
       builder: (context, snapshot) {
         final points = snapshot.data;
         if (points == null || points.isEmpty) {

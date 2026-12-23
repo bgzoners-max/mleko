@@ -592,7 +592,13 @@ export async function handleUploadRequest(
     const cleanPath = pathCheck.cleanPath;
 
     if (request.method === 'DELETE') {
-      await env.MEDIA_BUCKET.delete(cleanPath);
+      const bucketName = cleanPath.split('/')[0];
+      const isAlreadyThumb = /_400\.(jpg|jpeg|png|webp)$/i.test(cleanPath);
+      const keysToDelete =
+        bucketName !== 'profiles' && !isAlreadyThumb
+          ? [cleanPath, deriveThumbKey(cleanPath)]
+          : cleanPath;
+      await env.MEDIA_BUCKET.delete(keysToDelete);
       return jsonResponse(
         {
           success: true,

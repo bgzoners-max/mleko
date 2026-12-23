@@ -2,7 +2,11 @@
   "total": 45.24,
   "folders": {
     "lib/services/orders": 59.48,
+    "lib/services/catalog": 45.99,
+    "lib/services/media": 60.18,
+    "lib/services/auth": 35.41,
+    "lib/models": 86.35,
+    "lib/providers": 70.10,
     "lib/utils": 95.36
   }
 }
-

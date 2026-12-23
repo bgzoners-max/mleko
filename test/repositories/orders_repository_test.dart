@@ -155,6 +155,51 @@ void main() {
       expect(itemsReq!.url.query, contains('order_id=eq.o1'));
     });
 
+    test('getOrderItems cuva variant_id i variant_label za vise varijanti istog proizvoda', () async {
+      final repo = repoFor((req, body) async {
+        if (req.url.path.contains('order_items')) {
+          return _jsonResponse(
+            jsonEncode([
+              {
+                'product_id': 'p-dzem',
+                'product_name': 'Domaci dzem (Malina)',
+                'quantity_kg': 2,
+                'unit_type': 'kom',
+                'unit_price': 600,
+                'total_price': 1200,
+                'variant_id': 'v_malina',
+                'variant_label': 'Malina',
+              },
+              {
+                'product_id': 'p-dzem',
+                'product_name': 'Domaci dzem (Sljiva)',
+                'quantity_kg': 1,
+                'unit_type': 'kom',
+                'unit_price': 500,
+                'total_price': 500,
+                'variant_id': 'v_sljiva',
+                'variant_label': 'Sljiva',
+              },
+            ]),
+            200,
+          );
+        }
+        return _jsonResponse('[]', 200);
+      });
+
+      final items = await repo.getOrderItems('o-variants');
+
+      expect(items.length, 2);
+      expect(items[0].productId, 'p-dzem');
+      expect(items[0].variantId, 'v_malina');
+      expect(items[0].variantLabel, 'Malina');
+      expect(items[0].totalPrice, 1200);
+      expect(items[1].productId, 'p-dzem');
+      expect(items[1].variantId, 'v_sljiva');
+      expect(items[1].variantLabel, 'Sljiva');
+      expect(items[1].totalPrice, 500);
+    });
+
     test('getOrderStatusAuditLogs mapira audit log redove', () async {
       final repo = repoFor((req, body) async {
         if (req.url.path.contains('order_status_audit_logs')) {

@@ -210,9 +210,15 @@ GoRouter createRouter(AppState appState) {
           final id = state.pathParameters['productId']!;
           final extra = state.extra as Map<String, dynamic>?;
           final initialQty = (extra?['quantity'] as num?)?.toDouble();
+          final variantId = (extra?['variantId'] as String?) ??
+              state.uri.queryParameters['variant'];
           return buildPageTransition(
             state: state,
-            child: CheckoutScreen(productId: id, initialQuantity: initialQty),
+            child: CheckoutScreen(
+              productId: id,
+              initialQuantity: initialQty,
+              variantId: variantId,
+            ),
           );
         },
       ),

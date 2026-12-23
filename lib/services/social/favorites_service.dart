@@ -3,6 +3,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../models/product_model.dart';
 import '../../repositories/social/favorites_repository.dart';
+import '../communication/realtime_channel_manager.dart';
 import '../core/logger_service.dart';
 
 class FavoritesService {
@@ -19,12 +20,24 @@ class FavoritesService {
   }
 
   FavoritesService._({FavoritesRepository? repository, SupabaseClient? client})
-      : _repository = repository ?? SupabaseFavoritesRepository(client: client);
+      : _customClient = client,
+        _repository = repository ?? SupabaseFavoritesRepository(client: client);
 
   FavoritesService._internal()
-      : _repository = SupabaseFavoritesRepository();
+      : _customClient = null,
+        _repository = SupabaseFavoritesRepository();
 
+  final SupabaseClient? _customClient;
   final FavoritesRepository _repository;
+
+  SupabaseClient? _tryResolveClient() {
+    if (_customClient != null) return _customClient;
+    try {
+      return Supabase.instance.client;
+    } catch (_) {
+      return null;
+    }
+  }
 
   Future<List<String>> getFavoriteProductIds(String userId) async {
     try {
@@ -67,19 +80,44 @@ class FavoritesService {
     return _repository.getFavoriteProducts(userId);
   }
 
-  Stream<List<ProductModel>> streamFavoriteProducts(String userId,
-      {Stream<void>? refreshTrigger}) async* {
+  Stream<List<ProductModel>> streamFavoriteProducts(
+    String userId, {
+    Stream<void>? refreshTrigger,
+  }) async* {
     final controller = StreamController<void>();
+    void Function()? releaseChannel;
 
-    final timer = Timer.periodic(const Duration(seconds: 30), (_) {
-      if (!controller.isClosed) controller.add(null);
-    });
+    void scheduleRefresh() {
+      if (!controller.isClosed) {
+        controller.add(null);
+      }
+    }
+
+    final client = _tryResolveClient();
+    if (client != null && userId.isNotEmpty) {
+      final channelName = 'favorites:user_id=eq.$userId';
+      releaseChannel = RealtimeChannelManager().acquire(
+        client: client,
+        channelName: channelName,
+        onEvent: scheduleRefresh,
+        createChannel: (c, notifyAll) => c.channel(channelName)
+          ..onPostgresChanges(
+            event: PostgresChangeEvent.all,
+            schema: 'public',
+            table: 'favorites',
+            filter: PostgresChangeFilter(
+              type: PostgresChangeFilterType.eq,
+              column: 'user_id',
+              value: userId,
+            ),
+            callback: (_) => notifyAll(),
+          ),
+      );
+    }
 
     StreamSubscription? triggerSub;
     if (refreshTrigger != null) {
-      triggerSub = refreshTrigger.listen((_) {
-        if (!controller.isClosed) controller.add(null);
-      });
+      triggerSub = refreshTrigger.listen((_) => scheduleRefresh());
     }
 
     try {
@@ -89,7 +127,7 @@ class FavoritesService {
         yield await getFavoriteProducts(userId);
       }
     } finally {
-      timer.cancel();
+      releaseChannel?.call();
       await triggerSub?.cancel();
       await controller.close();
     }

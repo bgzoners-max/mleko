@@ -550,13 +550,14 @@ void main() {
       // No online order call was made
       expect(mockOrdersService.calls.isEmpty, isTrue);
 
-      // One pending order per item was queued locally
+      // One atomic multi-item pending order was queued locally (preserving single delivery fee & notification)
       final pending = await appState.orderQueue.getPendingOrders();
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));
-      expect(pending.length, equals(2));
+      expect(pending.length, equals(1));
+      expect(pending.first.effectiveItems.length, equals(2));
       expect(
-        pending.map((e) => e.productId).toSet(),
+        pending.first.effectiveItems.map((e) => e.productId).toSet(),
         equals({'prod-sir', 'prod-med'}),
       );
       expect(pending.first.sellerId, equals(_testSellerId));

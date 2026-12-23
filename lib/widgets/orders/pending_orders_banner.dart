@@ -116,7 +116,9 @@ class PendingOrdersBanner extends StatelessWidget {
           const SizedBox(height: 6),
           Text(
             pendingOrders
-                .map((o) => '${o.productName} (${o.quantityKg} ${o.unitType})')
+                .expand((o) => o.effectiveItems)
+                .map((item) =>
+                    '${item.productName} (${item.quantityKg} ${item.unitType})')
                 .join(', '),
             style: TextStyle(fontSize: 13, color: textColor),
             maxLines: 2,

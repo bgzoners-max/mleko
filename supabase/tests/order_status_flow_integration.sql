@@ -205,6 +205,23 @@ BEGIN
     RAISE EXCEPTION 'order_count mora biti 0 dok je status sent, bio je %', v_order_count;
   END IF;
 
+  -- A1 sigurnosna provera: prodavac kao authenticated NE SME direktno menjati order_count/review_count/avg_rating
+  PERFORM set_config('request.jwt.claim.sub', v_seller_id::text, true);
+  PERFORM set_config('role', 'authenticated', true);
+  UPDATE public.products
+  SET order_count = 9999, review_count = 88, avg_rating = 5.0
+  WHERE id = v_product_id;
+  PERFORM set_config('role', 'postgres', true);
+  PERFORM set_config('request.jwt.claim.sub', '', true);
+
+  SELECT order_count, review_count, avg_rating
+  INTO v_order_count, v_review_count, v_avg_rating
+  FROM public.products WHERE id = v_product_id;
+  IF v_order_count <> 0 OR v_review_count <> 0 OR v_avg_rating <> 0 THEN
+    RAISE EXCEPTION 'A1 propust: authenticated prodavac je uspeo da izmeni agregate (order_count=%, review_count=%, avg_rating=%)',
+      v_order_count, v_review_count, v_avg_rating;
+  END IF;
+
   -- sent -> accepted: +1 (kanonska lista brojanih statusa)
   UPDATE public.orders SET status = 'accepted' WHERE id = v_order_id;
   SELECT order_count INTO v_order_count FROM public.products WHERE id = v_product_id;
@@ -236,11 +253,41 @@ BEGIN
     RAISE EXCEPTION 'order_count mora ostati 1 u archived, bio je %', v_order_count;
   END IF;
 
-  -- Brisanje porudžbine (retention putanja): CASCADE order_items skida brojač na 0
+  -- B3 test: retention brisanje istekle arhivirane porudžbine ČUVA doživotni order_count (1)
+  UPDATE public.orders SET expires_at = now() - interval '1 day' WHERE id = v_order_id;
+  PERFORM public.handle_order_retention();
+  IF EXISTS (SELECT 1 FROM public.orders WHERE id = v_order_id) THEN
+    RAISE EXCEPTION 'handle_order_retention mora obrisati isteklu archived porudžbinu';
+  END IF;
+  SELECT order_count INTO v_order_count FROM public.products WHERE id = v_product_id;
+  IF v_order_count <> 1 THEN
+    RAISE EXCEPTION 'B3 propust: handle_order_retention je umanjio doživotni order_count (očekivano 1, dobijeno %)', v_order_count;
+  END IF;
+
+  -- Direktno (ne-retention) brisanje aktivne/brojane porudžbine i dalje skida brojač za -1
+  PERFORM set_config('request.jwt.claim.sub', v_buyer_id::text, true);
+  PERFORM set_config('role', 'authenticated', true);
+  v_order_id := public.create_order_with_items(
+    p_buyer_id := v_buyer_id,
+    p_seller_id := v_seller_id,
+    p_buyer_phone := '0601112223',
+    p_items := jsonb_build_array(
+      jsonb_build_object('product_id', v_product_id, 'quantity_kg', 1.0, 'unit_type', 'L')
+    ),
+    p_buyer_city := 'Beograd'
+  );
+  PERFORM set_config('role', 'postgres', true);
+  PERFORM set_config('request.jwt.claim.sub', '', true);
+  UPDATE public.orders SET status = 'accepted' WHERE id = v_order_id;
+  SELECT order_count INTO v_order_count FROM public.products WHERE id = v_product_id;
+  IF v_order_count <> 2 THEN
+    RAISE EXCEPTION 'order_count mora biti 2 nakon druge accepted porudžbine, bio je %', v_order_count;
+  END IF;
+
   DELETE FROM public.orders WHERE id = v_order_id;
   SELECT order_count INTO v_order_count FROM public.products WHERE id = v_product_id;
-  IF v_order_count <> 0 THEN
-    RAISE EXCEPTION 'order_count mora biti 0 nakon brisanja porudžbine, bio je %', v_order_count;
+  IF v_order_count <> 1 THEN
+    RAISE EXCEPTION 'order_count mora pasti sa 2 na 1 nakon direktnog brisanja porudžbine, bio je %', v_order_count;
   END IF;
 END $$;
 

@@ -411,7 +411,9 @@ Deno.test("upload and delete succeed for owner with valid PNG/WebP/JPEG images",
   );
   assertEquals(delRes.status, 200);
   assertEquals(bucket.putCalls.length, 2);
-  assertEquals(bucket.deleteCalls, [`product-images/${USER_ID}/p1.png`]);
+  assertEquals(bucket.deleteCalls, [
+    [`product-images/${USER_ID}/p1.png`, `product-images/${USER_ID}/p1_400.png`],
+  ]);
 });
 
 Deno.test("upload uses R2_PUBLIC_BASE_URL override when provided without trailing slash", async () => {

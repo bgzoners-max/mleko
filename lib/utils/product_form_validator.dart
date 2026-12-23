@@ -8,6 +8,45 @@ import 'package:mleko/models/product_model.dart';
 class ProductFormValidator {
   const ProductFormValidator._();
 
+  /// Prag iznad kojeg prodavac dobija neblokirajući dijalog potvrde cene
+  /// radi sprečavanja slučajne greške „nula viška” (npr. 16.000 umesto 1.600 din/kg).
+  static const double highUnitPriceWarningThresholdRsd = 5000.0;
+
+  /// Vraća najveću cenu (osnovnu ili varijante) koja prelazi [threshold], ili `null`.
+  static ({double price, String? variantLabel})? findHighPriceOutlier({
+    required double basePrice,
+    required List<ProductVariant> variants,
+    double threshold = highUnitPriceWarningThresholdRsd,
+  }) {
+    double? maxOutlier;
+    String? maxLabel;
+
+    if (basePrice > threshold) {
+      maxOutlier = basePrice;
+    }
+    for (final v in variants) {
+      if (v.price > threshold && (maxOutlier == null || v.price > maxOutlier)) {
+        maxOutlier = v.price;
+        maxLabel = v.label.trim().isNotEmpty ? v.label.trim() : null;
+      }
+    }
+    if (maxOutlier == null) return null;
+    return (price: maxOutlier, variantLabel: maxLabel);
+  }
+
+  /// Formatira RSD iznos sa tačkom kao separatorom hiljada (npr. 16000 -> "16.000").
+  static String formatRsdWithThousands(double value) {
+    final hasDecimals = value % 1 != 0;
+    final fixed =
+        hasDecimals ? value.toStringAsFixed(2) : value.toStringAsFixed(0);
+    final parts = fixed.split('.');
+    final intPart = parts[0].replaceAllMapped(
+      RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
+      (m) => '${m[1]}.',
+    );
+    return parts.length > 1 ? '$intPart,${parts[1]}' : intPart;
+  }
+
   /// Vraća naziv prve selektovane kategorije iz grupa, ili `null` ako nema.
   static String? firstSelectableCategory(List<CategoryGroup>? groups) {
     if (groups == null) return null;

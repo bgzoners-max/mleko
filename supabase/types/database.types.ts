@@ -451,14 +451,14 @@ isOneToOne: false
                   ]
                 },"order_items": {
                   Row: {
-                    "id": string,"order_id": string,"product_id": string | null,"product_name": string,"quantity_kg": number,"total_price": number | null,"unit_price": number | null,"unit_type": string
+                    "id": string,"order_id": string,"product_id": string | null,"product_name": string,"quantity_kg": number,"total_price": number | null,"unit_price": number | null,"unit_type": string,"variant_id": string | null,"variant_label": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "id"?: string,"order_id": string,"product_id"?: string | null,"product_name": string,"quantity_kg": number,"total_price"?: number | null,"unit_price"?: number | null,"unit_type"?: string
+                    "id"?: string,"order_id": string,"product_id"?: string | null,"product_name": string,"quantity_kg": number,"total_price"?: number | null,"unit_price"?: number | null,"unit_type"?: string,"variant_id"?: string | null,"variant_label"?: string | null
                   }
                   Update: {
-                    "id"?: string,"order_id"?: string,"product_id"?: string | null,"product_name"?: string,"quantity_kg"?: number,"total_price"?: number | null,"unit_price"?: number | null,"unit_type"?: string
+                    "id"?: string,"order_id"?: string,"product_id"?: string | null,"product_name"?: string,"quantity_kg"?: number,"total_price"?: number | null,"unit_price"?: number | null,"unit_type"?: string,"variant_id"?: string | null,"variant_label"?: string | null
                   }
                   Relationships: [
                     {

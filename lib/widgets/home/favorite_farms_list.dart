@@ -24,7 +24,7 @@ class _FavoriteFarmsListState extends State<FavoriteFarmsList> {
   Future<List<UserModel>>? _future;
   String? _loadedForUserId;
   int _prevTabIndex = 0;
-  RealtimeChannel? _channel;
+  VoidCallback? _releaseRealtimeChannel;
 
   @override
   void initState() {
@@ -33,27 +33,30 @@ class _FavoriteFarmsListState extends State<FavoriteFarmsList> {
     _subscribeToFavoriteSellersChanges();
   }
 
+  void _unsubscribeRealtime() {
+    _releaseRealtimeChannel?.call();
+    _releaseRealtimeChannel = null;
+  }
+
   @override
   void dispose() {
     widget.tabController?.removeListener(_onTabChanged);
-    if (_channel != null) {
-      try {
-        Supabase.instance.client.removeChannel(_channel!);
-      } catch (e) {
-        LoggerService.debug('removeChannel failed on dispose', extra: {'error': e.toString()});
-      }
-    }
-    _channel = null;
+    _unsubscribeRealtime();
     super.dispose();
   }
 
   void _subscribeToFavoriteSellersChanges() {
     final user = context.read<AppState>().user;
     if (user == null || user.isGuest) return;
+    _unsubscribeRealtime();
 
-    _channel = Supabase.instance.client
-        .channel('favorite_sellers:user_id=eq.${user.id}')
-        .onPostgresChanges(
+    final channelName = 'favorite_sellers:user_id=eq.${user.id}';
+    _releaseRealtimeChannel = RealtimeChannelManager().acquire(
+      client: Supabase.instance.client,
+      channelName: channelName,
+      onEvent: _refreshForCurrentUser,
+      createChannel: (client, notifyAll) => client.channel(channelName)
+        ..onPostgresChanges(
           event: PostgresChangeEvent.all,
           schema: 'public',
           table: 'favorite_sellers',
@@ -62,11 +65,9 @@ class _FavoriteFarmsListState extends State<FavoriteFarmsList> {
             column: 'user_id',
             value: user.id,
           ),
-          callback: (payload) {
-            _refreshForCurrentUser();
-          },
-        )
-        .subscribe();
+          callback: (_) => notifyAll(),
+        ),
+    );
   }
 
   void _onTabChanged() {
@@ -92,17 +93,7 @@ class _FavoriteFarmsListState extends State<FavoriteFarmsList> {
     final user = context.read<AppState>().user;
     if (user == null || user.isGuest) {
       if (_loadedForUserId != null) {
-        if (_channel != null) {
-          try {
-            Supabase.instance.client.removeChannel(_channel!);
-          } catch (e) {
-            LoggerService.debug(
-              'removeChannel failed on guest reset',
-              extra: {'error': e.toString()},
-            );
-          }
-        }
-        _channel = null;
+        _unsubscribeRealtime();
         setState(() {
           _loadedForUserId = null;
           _future = null;
@@ -111,16 +102,6 @@ class _FavoriteFarmsListState extends State<FavoriteFarmsList> {
       return;
     }
     if (_loadedForUserId != user.id) {
-      if (_channel != null) {
-        try {
-          Supabase.instance.client.removeChannel(_channel!);
-        } catch (e) {
-          LoggerService.debug(
-            'removeChannel failed on user switch',
-            extra: {'error': e.toString()},
-          );
-        }
-      }
       _subscribeToFavoriteSellersChanges();
       setState(() {
         _loadedForUserId = user.id;

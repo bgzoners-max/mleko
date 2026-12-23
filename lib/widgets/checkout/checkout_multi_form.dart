@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
+import 'package:uuid/uuid.dart';
 
 import '../../core/haptic.dart';
 import '../../models/order_item_model.dart';
@@ -393,20 +394,21 @@ class _CheckoutMultiFormState extends State<CheckoutMultiForm> {
     final result = await ErrorHandlerService().executeWithResult<bool>(
       'Submit Order',
       () async {
-        if (isOnline) {
-          final orderItems = _items
-              .map((e) => OrderItemModel(
-                    productId: e.product.id,
-                    productName: e.product.name,
-                    quantityKg: e.quantity,
-                    unitType: e.product.unitType,
-                    unitPrice: e.product.pricePerKg,
-                    totalPrice: e.product.totalPriceForQuantity(e.quantity),
-                    variantId: e.product.selectedVariant?.id,
-                    variantLabel: e.product.selectedVariant?.label,
-                  ))
-              .toList();
+        final orderItems = _items
+            .map((e) => OrderItemModel(
+                  productId: e.product.id,
+                  productName: e.product.name,
+                  quantityKg: e.quantity,
+                  unitType: e.product.unitType,
+                  unitPrice: e.product.pricePerKg,
+                  totalPrice: e.product.totalPriceForQuantity(e.quantity),
+                  variantId: e.product.selectedVariant?.id,
+                  variantLabel: e.product.selectedVariant?.label,
+                ))
+            .toList();
+        final clientOrderId = const Uuid().v4();
 
+        if (isOnline) {
           final orderId = await ordersService.createOrderWithItems(
             buyerId: user.id,
             sellerId: widget.sellerId,
@@ -418,6 +420,7 @@ class _CheckoutMultiFormState extends State<CheckoutMultiForm> {
             buyerPostalCode: buyerPostalCode,
             deliveryMethod: _deliveryMethod,
             deliverySelection: deliverySelection,
+            clientOrderId: clientOrderId,
           );
 
           await chatService.getOrCreateConversation(
@@ -451,39 +454,39 @@ class _CheckoutMultiFormState extends State<CheckoutMultiForm> {
           ));
           return true; // Online
         } else {
-          for (final item in _items) {
-            final pendingOrder = PendingOrder(
-              id: 'pending_${DateTime.now().millisecondsSinceEpoch}_${item.product.cartKey.replaceAll(ProductModel.cartKeySeparator, '_')}',
-              buyerId: user.id,
-              sellerId: widget.sellerId,
-              productId: item.product.id,
-              productName: item.product.name,
-              variantId: item.product.selectedVariant?.id,
-              variantLabel: item.product.selectedVariant?.label,
-              quantityKg: item.quantity,
-              unitType: item.product.unitType,
-              note: note,
-              buyerCity: buyerCity,
-              buyerAddress: buyerAddress,
-              buyerPostalCode: buyerPostalCode,
-              buyerPhone: phone,
-              deliveryMethod: _deliveryMethod,
-              deliveryCity: deliverySelection?.city,
-              deliveryPointId: deliverySelection?.pointId,
-              deliverySlotId: deliverySelection?.slotId,
-              deliveryPointLabel: deliverySelection?.pointLabel,
-              deliveryAddress: deliverySelection?.address,
-              deliveryWeekday: deliverySelection?.weekday,
-              deliveryTimeFrom: deliverySelection?.timeFrom,
-              deliveryTimeTo: deliverySelection?.timeTo,
-              deliveryFeeRsd: deliverySelection?.deliveryFeeRsd,
-              minOrderAmountRsd: deliverySelection?.minOrderAmountRsd,
-              preferCall: false,
-              pickupOptions: [],
-              createdAt: DateTime.now(),
-            );
-            await appState.orderQueue.addPendingOrder(pendingOrder);
-          }
+          final firstItem = orderItems.first;
+          final pendingOrder = PendingOrder(
+            id: 'pending_$clientOrderId',
+            buyerId: user.id,
+            sellerId: widget.sellerId,
+            productId: firstItem.productId,
+            productName: firstItem.productName,
+            variantId: firstItem.variantId,
+            variantLabel: firstItem.variantLabel,
+            quantityKg: firstItem.quantityKg,
+            unitType: firstItem.unitType,
+            items: orderItems,
+            note: note,
+            buyerCity: buyerCity,
+            buyerAddress: buyerAddress,
+            buyerPostalCode: buyerPostalCode,
+            buyerPhone: phone,
+            deliveryMethod: _deliveryMethod,
+            deliveryCity: deliverySelection?.city,
+            deliveryPointId: deliverySelection?.pointId,
+            deliverySlotId: deliverySelection?.slotId,
+            deliveryPointLabel: deliverySelection?.pointLabel,
+            deliveryAddress: deliverySelection?.address,
+            deliveryWeekday: deliverySelection?.weekday,
+            deliveryTimeFrom: deliverySelection?.timeFrom,
+            deliveryTimeTo: deliverySelection?.timeTo,
+            deliveryFeeRsd: deliverySelection?.deliveryFeeRsd,
+            minOrderAmountRsd: deliverySelection?.minOrderAmountRsd,
+            preferCall: false,
+            pickupOptions: const [],
+            createdAt: DateTime.now(),
+          );
+          await appState.orderQueue.addPendingOrder(pendingOrder);
 
           if (!mounted) return false;
           final cart = context.read<CartProvider>();

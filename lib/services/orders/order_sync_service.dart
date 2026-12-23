@@ -1,6 +1,5 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-import '../../models/order_item_model.dart';
 import '../../models/seller_delivery_models.dart';
 import '../../models/app_error.dart';
 import '../core/connectivity_service.dart';
@@ -124,16 +123,7 @@ class OrderSyncService {
           await _ordersService.createOrderWithItems(
             buyerId: pending.buyerId,
             sellerId: pending.sellerId,
-            items: [
-              OrderItemModel(
-                productId: pending.productId,
-                productName: pending.productName,
-                quantityKg: pending.quantityKg,
-                unitType: pending.unitType,
-                variantId: pending.variantId,
-                variantLabel: pending.variantLabel,
-              ),
-            ],
+            items: pending.effectiveItems,
             note: pending.note ?? '',
             buyerCity: pending.buyerCity,
             buyerPhone: pending.buyerPhone,
@@ -309,6 +299,12 @@ class OrderSyncService {
         }
       } on PostgrestException catch (e) {
         if (e.code != '42703') rethrow;
+      }
+
+      // Višestavčane porudžbine uvek imaju client_order_id i orders.product_id = NULL,
+      // pa se legacy fallback po orders.product_id koristi samo za single-item zapise.
+      if (pending.effectiveItems.length > 1) {
+        return null;
       }
 
       final lookbackSince =

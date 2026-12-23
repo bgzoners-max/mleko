@@ -164,6 +164,37 @@ try {
     assertEquals(generated, false);
     assertStringIncludes(await response.text(), "seed");
   });
+
+  Deno.test("getBotCacheKey ignoriše utm_* i fbclid/gclid tracking parametre", () => {
+    const clean = getBotCacheKey(
+      new URL(`${ORIGIN}/classifieds?category=mleko`),
+    );
+    const withTracking = getBotCacheKey(
+      new URL(
+        `${ORIGIN}/classifieds?utm_source=viber&category=mleko&fbclid=abc123&gclid=xyz`,
+      ),
+    );
+    assertEquals(clean, withTracking);
+  });
+
+  Deno.test("serveBotCachedHtml NE kešira 5xx greške servera", async () => {
+    resetMocks();
+    const res500 = await serveBotCachedHtml(
+      mockCtx,
+      getBotCacheKey(new URL(`${ORIGIN}/sellers-map`)),
+      () =>
+        Promise.resolve(
+          new Response("Internal Error", { status: 500 }),
+        ),
+      mockCacheStorage,
+    );
+    assertEquals(res500.status, 500);
+    assertEquals(mockCtx.waitUntilCalls, 0);
+    assertEquals(
+      mockCache.has(getBotCacheKey(new URL(`${ORIGIN}/sellers-map`))),
+      false,
+    );
+  });
 } finally {
   mockCache.clear();
 }

@@ -32,9 +32,10 @@
 -- 1. Skinuti table-level SELECT privilegiju (osiguraćemo reset)
 REVOKE SELECT ON public.profiles FROM anon, authenticated;
 
--- 2. Dodeliti pravo čitanja isključivo bezbednim kolonama (izbacio `is_admin`)
+-- 2. Dodeliti pravo čitanja isključivo bezbednim kolonama (izbacio `is_admin`, zadržane javne pravne kolone bez `bpg`)
 GRANT SELECT (
   id, display_name, city, postal_code, role, is_guest, farm_name, location,
   profile_image_url, phone_public, is_verified, seller_story, farm_gallery_urls,
-  seller_tags, seller_quick_replies, lat, lng, created_at, updated_at
+  seller_tags, seller_quick_replies, lat, lng, created_at, updated_at,
+  legal_type, pib, legal_liability_accepted_at
 ) ON public.profiles TO anon, authenticated;

@@ -11,7 +11,7 @@ Pomocu GitHub Actionsa (`deploy-cloudflare.yml`):
 ```
 push na master  →  flutter build web --release
                   →  dart run tool/prepare_cloudflare_deploy.dart   (build/cloudflare-deploy)
-                  →  npx wrangler pages deploy ... --branch=main
+                  →  npx wrangler pages deploy ... --branch=master
                   →  post-deploy smoke test: https://domacimarket.rs/health.json
 ```
 
@@ -42,7 +42,7 @@ dart run tool/prepare_cloudflare_deploy.dart
 
 # 4. Deploy
 npx wrangler pages deploy build/cloudflare-deploy \
-  --project-name domacimarket --branch main \
+  --project-name domacimarket --branch master \
   --token $CLOUDFLARE_API_TOKEN
 
 # 5. Health check
@@ -88,7 +88,7 @@ dart run tool/copy_web_shell_assets.dart
 dart run tool/prepare_cloudflare_deploy.dart
 
 npx wrangler pages deploy build/cloudflare-deploy \
-  --project-name domacimarket --branch main
+  --project-name domacimarket --branch master
 ```
 
 Cloudflare Pages ne čuva „stare build-ove" automatski — rollback je

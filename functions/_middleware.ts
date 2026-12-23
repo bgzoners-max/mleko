@@ -61,7 +61,8 @@ export const onRequest: PagesFunction = async (context) => {
   }
 
   // 1-4. Kratki linkovi (/ad/:id, /p/:id) i bot preview za /classifieds/ad/:id, /product/:id
-  const previewMatch = matchMiddlewarePreviewRoute(pathname, isBot(userAgent));
+  const botVisitor = isBot(userAgent);
+  const previewMatch = matchMiddlewarePreviewRoute(pathname, botVisitor);
   if (previewMatch) {
     const endpoint =
       previewMatch.kind === "classified"
@@ -77,9 +78,14 @@ export const onRequest: PagesFunction = async (context) => {
       }
     }
     const subReq = new Request(previewUrl.toString(), request);
-    return previewMatch.kind === "classified"
-      ? handleClassifiedPreview(subReq, env)
-      : handleProductPreview(subReq, env);
+    const runPreview = () =>
+      previewMatch.kind === "classified"
+        ? handleClassifiedPreview(subReq, env)
+        : handleProductPreview(subReq, env);
+    if (botVisitor) {
+      return serveBotCachedHtml(context, getBotCacheKey(url), runPreview);
+    }
+    return runPreview();
   }
 
   // 5. Server-rendered SEO HTML za ključne javne rute (/classifieds, /categories
@@ -91,15 +97,24 @@ export const onRequest: PagesFunction = async (context) => {
   if (sellerMatch) {
     const sellerId = safeDecodePathSegment(sellerMatch[1]);
     if (sellerId) {
-      return onSellerPreviewRequest({
-        ...context,
-        env: (context.env ?? {}) as Record<string, string | undefined>,
-        params: { ...context.params, id: sellerId },
-      });
+      const runSellerPreview = () =>
+        onSellerPreviewRequest({
+          ...context,
+          env: (context.env ?? {}) as Record<string, string | undefined>,
+          params: { ...context.params, id: sellerId },
+        });
+      if (botVisitor) {
+        return serveBotCachedHtml(
+          context,
+          getBotCacheKey(url),
+          runSellerPreview,
+        );
+      }
+      return runSellerPreview();
     }
   }
 
-  if (isBot(userAgent)) {
+  if (botVisitor) {
     const seoPayload = resolveStaticPageSeo(pathname, url.searchParams, url.origin);
     if (seoPayload) {
       const cacheKey = getBotCacheKey(url);
@@ -113,8 +128,7 @@ export const onRequest: PagesFunction = async (context) => {
         });
         const headers: Record<string, string> = {
           "content-type": "text/html; charset=utf-8",
-          "cache-control":
-            "public, max-age=0, s-maxage=3600, stale-while-revalidate=86400",
+          "cache-control": "private, no-cache",
           "vary": "User-Agent",
         };
         if (enrichedPayload.robots?.startsWith("noindex")) {

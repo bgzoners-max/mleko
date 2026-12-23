@@ -22,6 +22,7 @@ import '../widgets/app_share_sheet.dart';
 import '../widgets/navigation/desktop_header.dart';
 import '../widgets/skeleton.dart';
 
+import '../widgets/admin/product_admin_moderation_bar.dart';
 import '../widgets/product/product_image_gallery.dart';
 import '../widgets/product/product_info_section.dart';
 import '../widgets/product/more_from_seller_section.dart';
@@ -239,6 +240,10 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                 ],
               ),
               const SizedBox(height: 12),
+              ProductAdminModerationBar(
+                product: product,
+                onStatusChanged: _retry,
+              ),
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -283,6 +288,13 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
+          child: ProductAdminModerationBar(
+            product: product,
+            onStatusChanged: _retry,
+          ),
+        ),
         ProductImageGallery(
           product: product,
           height: 270,

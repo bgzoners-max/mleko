@@ -487,5 +487,55 @@ void main() {
       expect(find.textContaining('kontakt telefon'), findsOneWidget);
       expect(mockOrdersService.calls.isEmpty, isTrue);
     });
+
+    testWidgets('Subunit product (0.25 kg / 250g): prefills exact 0.25 without rounding to 0.3 and submits cleanly',
+        (tester) async {
+      tester.view.physicalSize = const Size(800, 1400);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() => tester.view.resetPhysicalSize());
+
+      final jarProduct = ProductModel(
+        id: 'prod-ajvar-250g',
+        sellerId: 'seller-marko',
+        category: 'Zimnica',
+        name: 'Domaći ajvar',
+        pricePerKg: 450,
+        minOrderKg: 0.25,
+        orderStep: 0.25,
+        availableKg: 10,
+        unitType: ProductModel.unitKg,
+        description: 'Teglica 250g',
+        imageUrls: const [],
+        pickupOptions: const ['Lično preuzimanje'],
+        location: 'Leskovac',
+        createdAt: DateTime(2026, 10, 1),
+      );
+      mockProductsService.products[jarProduct.id] = jarProduct;
+
+      await tester.pumpWidget(createTestApp(productId: jarProduct.id));
+      await tester.pump();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+
+      final quantityField = tester.widget<TextField>(
+        find.byWidgetPredicate(
+          (w) => w is TextField && w.decoration?.labelText?.contains('Količina') == true,
+        ),
+      );
+      expect(quantityField.controller?.text, equals('0.25'));
+
+      final submitButtonFinder =
+          find.widgetWithText(ElevatedButton, 'Pošalji upit prodavcu');
+      await tester.ensureVisible(submitButtonFinder);
+      await tester.tap(submitButtonFinder);
+      await tester.runAsync(() async {
+        await Future.delayed(const Duration(milliseconds: 300));
+      });
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+
+      expect(mockOrdersService.calls.length, equals(1));
+      expect(mockOrdersService.calls.first.quantityKg, equals(0.25));
+    });
   });
 }

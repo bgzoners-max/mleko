@@ -18,6 +18,7 @@ import '../../widgets/app_back_button.dart';
 import '../../widgets/seller/product_basic_info_section.dart';
 import '../../widgets/seller/product_delivery_section.dart';
 import '../../widgets/seller/product_images_section.dart';
+import '../../widgets/seller/product_publish_helpers.dart';
 import '../../widgets/seller/product_variants_section.dart';
 import '../../widgets/seller/seller_legal_registration_section.dart';
 
@@ -45,8 +46,10 @@ class _AddEditProductScreenState extends State<AddEditProductScreen> {
   ]; // bar jedan način preuzimanja
   bool _isDomestic = true;
   bool _availableNow = true;
+  List<String> _initialImageUrls = const [];
   List<String> _imageUrls = [];
   final List<Uint8List> _newImageBytes = [];
+  final Map<Uint8List, String> _uploadedSessionCache = {};
   final _imagePicker = ImagePicker();
   final _storageService = StorageService();
   final _deliveryService = SellerDeliveryService();
@@ -164,6 +167,7 @@ class _AddEditProductScreenState extends State<AddEditProductScreen> {
         ..addAll(p.selectedDeliveryPointIds);
       _imageUrls =
           List<String>.from(p.imageUrls.take(AppConstants.maxProductImages));
+      _initialImageUrls = List<String>.unmodifiable(_imageUrls);
       _existingCreatedAt = p.createdAt;
       _variants = List<ProductVariant>.from(p.variants);
       setState(() {});
@@ -405,6 +409,19 @@ class _AddEditProductScreenState extends State<AddEditProductScreen> {
         'Morate potvrditi izjavu o tačnosti podataka i ispravnosti proizvoda pre objave.',
       );
     }
+    final highPriceOutlier = ProductFormValidator.findHighPriceOutlier(
+      basePrice: price,
+      variants: cleanedVariants,
+    );
+    if (highPriceOutlier != null) {
+      final confirmedPrice = await showHighProductPriceConfirmDialog(
+        context: context,
+        price: highPriceOutlier.price,
+        unitType: _unitType,
+        variantLabel: highPriceOutlier.variantLabel,
+      );
+      if (!confirmedPrice || !mounted) return;
+    }
     if (_totalImages == 0) {
       final proceed = await _confirmPublishWithoutImage();
       if (!proceed || !mounted) return;
@@ -413,26 +430,15 @@ class _AddEditProductScreenState extends State<AddEditProductScreen> {
       _error = null;
       _loading = true;
     });
-    List<String> imageUrls = List.from(_imageUrls);
+    List<String> imageUrls;
     try {
-      if (_newImageBytes.isNotEmpty) {
-        final uploadFutures = _newImageBytes.asMap().entries.map((entry) async {
-          final index = entry.key;
-          final bytes = entry.value;
-          final url = await _storageService.uploadProductImage(
-            user.id,
-            bytes,
-            imageUrls.length + index,
-            compress: false,
-          );
-          return MapEntry(index, url);
-        }).toList();
-
-        final uploadedEntries = await Future.wait(uploadFutures);
-        uploadedEntries.sort((a, b) => a.key.compareTo(b.key));
-        imageUrls.addAll(uploadedEntries.map((e) => e.value));
-      }
-      imageUrls = imageUrls.take(AppConstants.maxProductImages).toList();
+      imageUrls = await uploadProductImagesWithSessionCache(
+        storageService: _storageService,
+        userId: user.id,
+        existingImageUrls: _imageUrls,
+        newImageBytes: _newImageBytes,
+        sessionUploadCache: _uploadedSessionCache,
+      );
     } catch (e) {
       if (mounted) {
         setState(() => _loading = false);
@@ -483,6 +489,13 @@ class _AddEditProductScreenState extends State<AddEditProductScreen> {
     setState(() => _loading = false);
 
     if (result.isSuccess) {
+      if (isEdit) {
+        cleanupRemovedProductR2Images(
+          storageService: _storageService,
+          initialImageUrls: _initialImageUrls,
+          finalImageUrls: imageUrls,
+        );
+      }
       if (user.legalLiabilityAcceptedAt == null) {
         try {
           final appState = context.read<AppState>();

@@ -183,8 +183,8 @@ TextTheme _buildTextTheme(TextTheme base, Brightness brightness) {
     bodyLarge: roboto.bodyLarge?.copyWith(fontSize: 15, height: 1.4),
     bodyMedium: roboto.bodyMedium?.copyWith(fontSize: 13, height: 1.4),
     bodySmall: roboto.bodySmall?.copyWith(fontSize: 11, height: 1.3),
-    // Label — Roboto (dugmad, chipovi, metapodaci)
-    labelLarge: roboto.labelLarge?.copyWith(fontSize: 13, fontWeight: FontWeight.w600),
+    // Label — Roboto (dugmad, chipovi, metapodaci — koristi bundle-ovani Medium w500)
+    labelLarge: roboto.labelLarge?.copyWith(fontSize: 13, fontWeight: FontWeight.w500),
     labelMedium: roboto.labelMedium?.copyWith(fontSize: 11),
     labelSmall: roboto.labelSmall?.copyWith(fontSize: 10, height: 1.2),
   );
@@ -423,7 +423,7 @@ ThemeData buildAppTheme({bool compact = false, double fontScale = 1.0}) {
       dividerColor: const Color(0xFFE5E7EB),
       labelStyle: GoogleFonts.roboto(
         fontSize: 14,
-        fontWeight: FontWeight.w600,
+        fontWeight: FontWeight.w700,
       ),
       unselectedLabelStyle: GoogleFonts.roboto(
         fontSize: 14,
@@ -559,7 +559,7 @@ ThemeData buildAppDarkTheme({bool compact = false, double fontScale = 1.0}) {
       dividerColor: const Color(0xFF2F3033),
       labelStyle: GoogleFonts.roboto(
         fontSize: 14,
-        fontWeight: FontWeight.w600,
+        fontWeight: FontWeight.w700,
       ),
       unselectedLabelStyle: GoogleFonts.roboto(
         fontSize: 14,

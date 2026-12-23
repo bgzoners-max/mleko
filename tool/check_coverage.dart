@@ -21,6 +21,8 @@ const Map<String, double> folderGates = {
   'lib/services/catalog': 30.0,
   'lib/services/media': 30.0,
   'lib/services/auth': 35.0,
+  'lib/models': 70.0,
+  'lib/providers': 55.0,
   'lib/utils': 45.0,
 };
 

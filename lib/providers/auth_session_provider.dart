@@ -122,6 +122,8 @@ class AuthSessionProvider extends ChangeNotifier {
       final sessionUserId = authState.session?.user.id;
 
       if (authState.session == null || authState.session?.user.isAnonymous == true) {
+        final hadAuthenticatedUser = _user != null && !_user!.isGuest;
+        final isExplicitSignOut = authState.event == AuthChangeEvent.signedOut;
         await _auth.ensureCleanSession();
         await PushService.clearRegistrationState();
         if (_isDisposed || !_isCurrentAuthEvent(authVersion, expectedUserId: null)) {
@@ -131,18 +133,21 @@ class AuthSessionProvider extends ChangeNotifier {
         _justConfirmedEmail = false;
         _pendingEmailVerification = false;
         _unreadNotifications?.unbind();
-        try {
-          await ChatService().cleanUp();
-        } catch (e) {
-          LoggerService.warning(
-            'ChatService cleanUp failed on logout',
-            extra: {'error': e.toString()},
-          );
-        }
-        // Očisti image cache na logout (privatnost + memorija)
-        await ImageCacheService().clearAllCaches();
-        if (_isDisposed || !_isCurrentAuthEvent(authVersion, expectedUserId: null)) {
-          return;
+        if (hadAuthenticatedUser || isExplicitSignOut) {
+          try {
+            await ChatService().cleanUp();
+          } catch (e) {
+            LoggerService.warning(
+              'ChatService cleanUp failed on logout',
+              extra: {'error': e.toString()},
+            );
+          }
+          // Očisti image cache samo pri stvarnoj odjavi prijavljenog korisnika,
+          // ne i pri svakom pokretanju aplikacije za neprijavljene goste.
+          await ImageCacheService().clearAllCaches();
+          if (_isDisposed || !_isCurrentAuthEvent(authVersion, expectedUserId: null)) {
+            return;
+          }
         }
       } else {
         final isWebSignupCallback = kIsWeb &&

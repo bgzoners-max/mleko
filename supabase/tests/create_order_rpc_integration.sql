@@ -26,6 +26,14 @@ BEGIN
   ) THEN
     RAISE EXCEPTION 'notifications.metadata column missing';
   END IF;
+
+  IF (
+    SELECT COUNT(*) FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'order_items'
+      AND column_name IN ('variant_id', 'variant_label')
+  ) <> 2 THEN
+    RAISE EXCEPTION 'order_items.variant_id / variant_label columns missing';
+  END IF;
 END $$;
 
 -- 2. Provera tabele waitlist i RLS politika
@@ -170,6 +178,42 @@ BEGIN
   -- 2.0 L * 500 RSD = 1000 RSD (klijentska lažna cena 10 RSD mora biti ignorisana)
   IF v_saved_total <> 1000 THEN
     RAISE EXCEPTION 'total_amount security check failed: expected 1000 RSD from DB price, got % RSD', v_saved_total;
+  END IF;
+
+  -- 5b. A2 test: dve različite varijante ISTOG proizvoda u istoj porudžbini
+  PERFORM set_config('role', 'postgres', true);
+  UPDATE public.products
+  SET variants = jsonb_build_array(
+    jsonb_build_object('id', 'v_malina', 'label', 'Malina', 'price', 600),
+    jsonb_build_object('id', 'v_sljiva', 'label', 'Šljiva', 'price', 550)
+  )
+  WHERE id = v_product_id;
+  PERFORM set_config('role', 'authenticated', true);
+
+  v_order_id := public.create_order_with_items(
+    p_buyer_id := v_buyer_id,
+    p_seller_id := v_seller_id,
+    p_buyer_phone := '0601234567',
+    p_items := jsonb_build_array(
+      jsonb_build_object('product_id', v_product_id, 'quantity_kg', 1.0, 'unit_type', 'L', 'variant_id', 'v_malina'),
+      jsonb_build_object('product_id', v_product_id, 'quantity_kg', 1.0, 'unit_type', 'L', 'variant_id', 'v_sljiva')
+    ),
+    p_buyer_city := 'Beograd',
+    p_buyer_postal_code := '11000'
+  );
+
+  SELECT total_amount INTO v_saved_total FROM public.orders WHERE id = v_order_id;
+  IF v_saved_total <> 1150 THEN
+    RAISE EXCEPTION 'multi-variant total_amount mismatch: expected 1150, got %', v_saved_total;
+  END IF;
+
+  IF (
+    SELECT COUNT(*) FROM public.order_items
+    WHERE order_id = v_order_id
+      AND variant_id IN ('v_malina', 'v_sljiva')
+      AND variant_label IN ('Malina', 'Šljiva')
+  ) <> 2 THEN
+    RAISE EXCEPTION 'multi-variant order_items did not persist both variant_id and variant_label rows';
   END IF;
 
   -- 6. Provera da RPC odbija nevalidan korak

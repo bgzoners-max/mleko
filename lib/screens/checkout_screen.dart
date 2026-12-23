@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
+import 'package:uuid/uuid.dart';
 
 import '../core/haptic.dart';
 import '../core/responsive.dart';
@@ -27,9 +28,14 @@ import 'dart:async';
 class CheckoutScreen extends StatefulWidget {
   final String productId;
   final double? initialQuantity;
+  final String? variantId;
 
-  const CheckoutScreen(
-      {super.key, required this.productId, this.initialQuantity});
+  const CheckoutScreen({
+    super.key,
+    required this.productId,
+    this.initialQuantity,
+    this.variantId,
+  });
 
   @override
   State<CheckoutScreen> createState() => _CheckoutScreenState();
@@ -38,16 +44,26 @@ class CheckoutScreen extends StatefulWidget {
 class _CheckoutScreenState extends State<CheckoutScreen> {
   Future<ProductModel?>? _productFuture;
 
+  Future<ProductModel?> _fetchResolvedProduct() async {
+    final baseId = ProductModel.extractProductId(widget.productId);
+    final product = await context.read<ProductsService>().getProduct(baseId);
+    if (product == null) return null;
+    final effectiveCartKey = (widget.variantId != null &&
+            widget.variantId!.trim().isNotEmpty &&
+            !widget.productId.contains(ProductModel.cartKeySeparator))
+        ? '$baseId${ProductModel.cartKeySeparator}${widget.variantId!.trim()}'
+        : widget.productId;
+    return product.resolveForCartKey(effectiveCartKey);
+  }
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _productFuture ??=
-        context.read<ProductsService>().getProduct(widget.productId);
+    _productFuture ??= _fetchResolvedProduct();
   }
 
   void _retry() => setState(() {
-        _productFuture =
-            context.read<ProductsService>().getProduct(widget.productId);
+        _productFuture = _fetchResolvedProduct();
       });
 
   @override
@@ -127,10 +143,11 @@ class _CheckoutFormState extends State<_CheckoutForm> {
   @override
   void initState() {
     super.initState();
-    final initial = widget.initialQuantity ?? 1.0;
+    final defaultMin =
+        widget.product.minOrderKg > 0 ? widget.product.minOrderKg : 1.0;
+    final initial = widget.initialQuantity ?? defaultMin;
     _quantityController = TextEditingController(
-      text: initial
-          .toStringAsFixed(initial.truncateToDouble() == initial ? 0 : 1),
+      text: ProductFormattingUtils.formatDecimal(initial).replaceAll(',', '.'),
     );
     unawaited(AnalyticsService().logBeginCheckout(1, widget.product.totalPriceForQuantity(initial)));
     final user = context.read<AppState>().user;
@@ -248,6 +265,18 @@ class _CheckoutFormState extends State<_CheckoutForm> {
           ? null
           : _addressController.text.trim();
 
+      final clientOrderId = const Uuid().v4();
+      final orderItem = OrderItemModel(
+        productId: widget.product.id,
+        productName: widget.product.name,
+        quantityKg: qty,
+        unitType: widget.product.unitType,
+        unitPrice: widget.product.pricePerKg,
+        totalPrice: widget.product.totalPriceForQuantity(qty),
+        variantId: widget.product.selectedVariant?.id,
+        variantLabel: widget.product.selectedVariant?.label,
+      );
+
       if (isOnline) {
         final ordersService = context.read<OrdersService>();
         final usersService = context.read<UsersService>();
@@ -255,23 +284,14 @@ class _CheckoutFormState extends State<_CheckoutForm> {
         final orderId = await ordersService.createOrderWithItems(
           buyerId: user.id,
           sellerId: widget.product.sellerId,
-          items: [
-            OrderItemModel(
-              productId: widget.product.id,
-              productName: widget.product.name,
-              quantityKg: qty,
-              unitType: widget.product.unitType,
-              unitPrice: widget.product.pricePerKg,
-              variantId: widget.product.selectedVariant?.id,
-              variantLabel: widget.product.selectedVariant?.label,
-            ),
-          ],
+          items: [orderItem],
           note: note,
           buyerCity: buyerCity,
           buyerPhone: phone,
           buyerAddress: buyerAddress,
           buyerPostalCode: buyerPostalCode,
           deliveryMethod: _deliveryMethod,
+          clientOrderId: clientOrderId,
         );
         if (_savePhoneToProfile) {
           final shouldUpdatePhone = (user.phone ?? '').trim() != phone;
@@ -306,13 +326,16 @@ class _CheckoutFormState extends State<_CheckoutForm> {
             const SnackBar(content: Text('Upit je poslat prodavcu.')));
       } else {
         final pendingOrder = PendingOrder(
-          id: 'pending_${DateTime.now().millisecondsSinceEpoch}',
+          id: 'pending_$clientOrderId',
           buyerId: user.id,
           sellerId: widget.product.sellerId,
           productId: widget.product.id,
           productName: widget.product.name,
+          variantId: widget.product.selectedVariant?.id,
+          variantLabel: widget.product.selectedVariant?.label,
           quantityKg: qty,
           unitType: widget.product.unitType,
+          items: [orderItem],
           note: note,
           buyerCity: buyerCity,
           buyerAddress: buyerAddress,
@@ -320,7 +343,7 @@ class _CheckoutFormState extends State<_CheckoutForm> {
           buyerPhone: phone,
           deliveryMethod: _deliveryMethod,
           preferCall: false,
-          pickupOptions: [],
+          pickupOptions: const [],
           createdAt: DateTime.now(),
         );
         await appState.orderQueue.addPendingOrder(pendingOrder);
@@ -394,7 +417,7 @@ class _CheckoutFormState extends State<_CheckoutForm> {
                         const TextInputType.numberWithOptions(decimal: true),
                     inputFormatters: [
                       FilteringTextInputFormatter.allow(
-                          RegExp(r'^\d*[,.]?\d{0,2}')),
+                          RegExp(r'^\d*[,.]?\d{0,3}')),
                     ],
                     decoration: InputDecoration(
                       labelText:

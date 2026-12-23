@@ -11,8 +11,36 @@
 export const BOT_SSR_CACHE_TTL_SECONDS = 300;
 export const BOT_SSR_CACHE_TTL_STATIC_SECONDS = 3600; // 1h za statične javne strane
 
+const TRACKING_QUERY_PARAMS = new Set([
+  "fbclid",
+  "gclid",
+  "dclid",
+  "msclkid",
+  "twclid",
+  "igshid",
+  "mc_cid",
+  "mc_eid",
+  "_ga",
+  "_gl",
+  "ref",
+]);
+
+function isTrackingParam(key: string): boolean {
+  const lower = key.toLowerCase();
+  return lower.startsWith("utm_") || TRACKING_QUERY_PARAMS.has(lower);
+}
+
 export function getBotCacheKey(url: URL): string {
-  const keyUrl = new URL(url);
+  const keyUrl = new URL(url.origin + url.pathname);
+  const keptEntries: Array<[string, string]> = [];
+  for (const [k, v] of url.searchParams.entries()) {
+    if (k === "__botssr" || isTrackingParam(k)) continue;
+    keptEntries.push([k, v]);
+  }
+  keptEntries.sort(([a], [b]) => a.localeCompare(b));
+  for (const [k, v] of keptEntries) {
+    keyUrl.searchParams.append(k, v);
+  }
   keyUrl.searchParams.set("__botssr", "1");
   return keyUrl.toString();
 }
@@ -56,8 +84,10 @@ export async function serveBotCachedHtml(
   }
 
   const response = await generate();
+  const isCacheableStatus =
+    response.status === 200 || response.status === 404;
   const targetStorage = cacheStorage ?? getCacheStorage();
-  if (targetStorage) {
+  if (targetStorage && isCacheableStatus) {
     const clone = response.clone();
     const headers = new Headers(clone.headers);
     headers.set("cache-control", `public, max-age=${ttlSeconds}`);

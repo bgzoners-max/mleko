@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:mleko/models/app_error.dart';
+import 'package:mleko/models/order_item_model.dart';
 import 'package:mleko/services/core/connectivity_service.dart';
 import 'package:mleko/services/orders/order_queue_service.dart';
 import 'package:mleko/services/orders/order_sync_service.dart';
@@ -416,6 +417,53 @@ void main() {
       expect(updated.retryCount, equals(1));
       expect(updated.variantId, equals('var-500g'));
       expect(updated.variantLabel, equals('Tegla 500g'));
+    });
+
+    test('preserves multi-item list in PendingOrder serialization and effectiveItems', () {
+      final order = PendingOrder(
+        id: 'pending_multi_1',
+        buyerId: 'buyer-1',
+        sellerId: 'seller-1',
+        productId: 'prod-1',
+        productName: 'Domaći džem (Malina)',
+        variantId: 'v_malina',
+        variantLabel: 'Malina',
+        quantityKg: 2.0,
+        unitType: 'kom',
+        items: const [
+          OrderItemModel(
+            productId: 'prod-1',
+            productName: 'Domaći džem (Malina)',
+            quantityKg: 2.0,
+            unitType: 'kom',
+            unitPrice: 600,
+            totalPrice: 1200,
+            variantId: 'v_malina',
+            variantLabel: 'Malina',
+          ),
+          OrderItemModel(
+            productId: 'prod-1',
+            productName: 'Domaći džem (Šljiva)',
+            quantityKg: 1.0,
+            unitType: 'kom',
+            unitPrice: 500,
+            totalPrice: 500,
+            variantId: 'v_sljiva',
+            variantLabel: 'Šljiva',
+          ),
+        ],
+        buyerCity: 'Niš',
+        buyerPhone: '0641234567',
+        preferCall: false,
+        pickupOptions: const [],
+        createdAt: DateTime.now(),
+      );
+
+      final decoded = PendingOrder.fromJson(order.toJson());
+      expect(decoded.effectiveItems.length, equals(2));
+      expect(decoded.effectiveItems[0].variantId, equals('v_malina'));
+      expect(decoded.effectiveItems[1].variantId, equals('v_sljiva'));
+      expect(decoded.copyWith(retryCount: 2).effectiveItems.length, equals(2));
     });
 
     test('skips corrupted queue items instead of dropping valid orders', () async {

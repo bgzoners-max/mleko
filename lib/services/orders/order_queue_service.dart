@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../../models/order_item_model.dart';
 import '../../models/seller_delivery_models.dart';
 import '../../models/app_error.dart';
 import '../core/logger_service.dart';
@@ -18,6 +19,7 @@ class PendingOrder {
   final String? variantLabel;
   final double quantityKg;
   final String unitType;
+  final List<OrderItemModel>? items;
   final String? note;
   final String buyerCity;
   final String? buyerAddress;
@@ -52,6 +54,7 @@ class PendingOrder {
     this.variantLabel,
     required this.quantityKg,
     required this.unitType,
+    this.items,
     this.note,
     required this.buyerCity,
     this.buyerAddress,
@@ -78,6 +81,23 @@ class PendingOrder {
   });
 
   bool get isPending => synced == null;
+
+  /// Vraća kompletnu listu stavki porudžbine (multi-item ili single-item fallback).
+  List<OrderItemModel> get effectiveItems {
+    if (items != null && items!.isNotEmpty) {
+      return items!;
+    }
+    return [
+      OrderItemModel(
+        productId: productId,
+        productName: productName,
+        quantityKg: quantityKg,
+        unitType: unitType,
+        variantId: variantId,
+        variantLabel: variantLabel,
+      ),
+    ];
+  }
 
   /// Eksponencijalni backoff razmak po formuli: min(2^retryCount * 5s, 1h)
   Duration get retryBackoff {
@@ -109,6 +129,7 @@ class PendingOrder {
       variantLabel: variantLabel,
       quantityKg: quantityKg,
       unitType: unitType,
+      items: items,
       note: note,
       buyerCity: buyerCity,
       buyerAddress: buyerAddress,
@@ -145,6 +166,8 @@ class PendingOrder {
         if (variantLabel != null) 'variant_label': variantLabel,
         'quantity_kg': quantityKg,
         'unit_type': unitType,
+        if (items != null && items!.isNotEmpty)
+          'items': items!.map((i) => i.toJson()).toList(),
         'note': note,
         'buyer_city': buyerCity,
         'buyer_address': buyerAddress,
@@ -180,6 +203,10 @@ class PendingOrder {
         variantLabel: json['variant_label'] as String?,
         quantityKg: (json['quantity_kg'] as num).toDouble(),
         unitType: json['unit_type'] as String,
+        items: (json['items'] as List?)
+            ?.map((e) =>
+                OrderItemModel.fromJson(Map<String, dynamic>.from(e as Map)))
+            .toList(),
         note: json['note'] as String?,
         buyerCity: json['buyer_city'] as String,
         buyerAddress: json['buyer_address'] as String?,

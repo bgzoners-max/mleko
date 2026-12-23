@@ -13,7 +13,7 @@
   - `https://www.domacimarket.rs`
   - `https://domacimarket.pages.dev`
 - **Wrangler nalog**: `bgzoners@gmail.com` (Account ID: `11626edfa0823bc02363325d0792c18f`)
-- **Produkcijska grana**: `main`
+- **Produkcijska grana**: `master`
 
 ---
 
@@ -26,7 +26,7 @@
   1. Kompajlira Flutter Web release bundle bez tree-shaking ikonica (`flutter build web --release --no-tree-shake-icons`).
   2. Kopira shell assete (`dart run tool/copy_web_shell_assets.dart`).
   3. Priprema optimizovani Cloudflare deploy bundle sa `_headers`, `_routes.json`, `.well-known` i Pages funkcijama (`dart run tool/prepare_cloudflare_deploy.dart`).
-  4. Pokreće Wrangler Pages deploy (`npx wrangler pages deploy build/cloudflare-deploy --project-name domacimarket --branch main`).
+  4. Pokreće Wrangler Pages deploy (`npx wrangler pages deploy build/cloudflare-deploy --project-name domacimarket --branch master`).
 
 - **Deploy već kompajliranog web bundle-a**:
   ```bash

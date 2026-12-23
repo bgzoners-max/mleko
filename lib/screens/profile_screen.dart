@@ -304,7 +304,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   dividerColor: isDark ? null : const Color(0xFFE5E7EB),
                   labelStyle: GoogleFonts.roboto(
                     fontSize: 13,
-                    fontWeight: FontWeight.w600,
+                    fontWeight: FontWeight.w700,
                   ),
                   unselectedLabelStyle: GoogleFonts.roboto(
                     fontSize: 13,

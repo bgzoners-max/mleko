@@ -541,13 +541,8 @@ class ClassifiedsService {
       );
     }
 
-    final profile = await _client
-        .from('profiles')
-        .select('is_admin')
-        .eq('id', currentUserId)
-        .maybeSingle();
-
-    final isAdmin = profile?['is_admin'] as bool? ?? false;
+    final isAdminResult = await _client.rpc('is_admin');
+    final isAdmin = isAdminResult == true;
     if (!isAdmin) {
       throw AppError(
         message: 'Forbidden: admin privileges required',
