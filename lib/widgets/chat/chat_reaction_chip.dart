@@ -11,6 +11,7 @@ class ChatReactionChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
     final isDark = Theme.of(context).brightness == Brightness.dark;
     return GestureDetector(
       onTap: onTap,
@@ -18,12 +19,12 @@ class ChatReactionChip extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
         decoration: BoxDecoration(
           color: reaction.reactedByMe
-              ? Theme.of(context).colorScheme.primaryContainer
+              ? colorScheme.primaryContainer
               : (isDark ? AmazonColors.darkCard : Colors.grey.shade100),
           borderRadius: BorderRadius.circular(20),
           border: Border.all(
             color: reaction.reactedByMe
-                ? Theme.of(context).colorScheme.primary
+                ? (isDark ? AmazonColors.lightGreen : colorScheme.primary)
                 : (isDark ? AmazonColors.darkBorder : Colors.grey.shade300),
           ),
         ),
@@ -36,6 +37,9 @@ class ChatReactionChip extends StatelessWidget {
               '${reaction.count}',
               style: TextStyle(
                 fontSize: 12,
+                color: reaction.reactedByMe
+                    ? colorScheme.onPrimaryContainer
+                    : AmazonColors.getTextPrimary(context),
                 fontWeight:
                     reaction.reactedByMe ? FontWeight.bold : FontWeight.normal,
               ),

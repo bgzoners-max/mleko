@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/design_system.dart';
 import '../../models/order_model.dart';
 import '../../models/product_model.dart';
 import '../../providers/app_state.dart';
@@ -13,16 +14,19 @@ class ChatOrderContextCard extends StatelessWidget {
   const ChatOrderContextCard({super.key, required this.order});
 
   Widget _buildCard(BuildContext context) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final secondaryText = AmazonColors.getTextSecondary(context);
+
     return Container(
       margin: const EdgeInsets.fromLTRB(16, 8, 16, 0),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: Theme.of(context)
-            .colorScheme
-            .surfaceContainerHighest
-            .withValues(alpha: 0.5),
+        color: isDark
+            ? AmazonColors.darkCard
+            : theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.grey.shade300),
+        border: Border.all(color: AmazonColors.getBorder(context)),
       ),
       child: InkWell(
         onTap: () => context.go('/orders'),
@@ -30,7 +34,7 @@ class ChatOrderContextCard extends StatelessWidget {
         child: Row(
           children: [
             Icon(Icons.shopping_bag,
-                color: Theme.of(context).colorScheme.primary, size: 32),
+                color: theme.colorScheme.primary, size: 32),
             const SizedBox(width: 12),
             Expanded(
               child: Column(
@@ -41,20 +45,19 @@ class ChatOrderContextCard extends StatelessWidget {
                           (order.hasMultipleItems
                               ? 'Više proizvoda'
                               : 'Porudžbina'),
-                      style: Theme.of(context)
-                          .textTheme
-                          .titleSmall
-                          ?.copyWith(fontWeight: FontWeight.bold)),
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.bold,
+                        color: AmazonColors.getTextPrimary(context),
+                      )),
                   Text(
                       order.hasMultipleItems
                           ? order.statusLabel
                           : '${ProductModel.formatQuantityWithUnit(order.quantityKg ?? 0, order.unitType ?? ProductModel.unitKg)} · ${order.statusLabel}',
-                      style:
-                          TextStyle(fontSize: 12, color: Colors.grey.shade600)),
+                      style: TextStyle(fontSize: 12, color: secondaryText)),
                 ],
               ),
             ),
-            Icon(Icons.chevron_right, color: Colors.grey.shade500),
+            Icon(Icons.chevron_right, color: secondaryText),
           ],
         ),
       ),

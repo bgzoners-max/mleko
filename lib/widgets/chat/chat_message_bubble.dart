@@ -36,7 +36,15 @@ class ChatMessageBubble extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final isDark = theme.brightness == Brightness.dark;
+    final incomingBg = isDark ? AmazonColors.darkCard : Colors.grey.shade200;
+    final metaColor = isMe
+        ? colorScheme.onPrimaryContainer.withValues(alpha: 0.78)
+        : (isDark ? AmazonColors.darkTextSecondary : Colors.black45);
+    const readIconColor = AmazonColors.amberLight;
+
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment:
@@ -48,16 +56,17 @@ class ChatMessageBubble extends StatelessWidget {
             onSecondaryTapUp: (details) => onShowMenu(details.globalPosition),
             onLongPress: () => onShowMenu(null),
             child: Container(
-              margin: const EdgeInsets.only(bottom: 2),
+              margin: const EdgeInsets.only(bottom: 4),
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
               constraints: BoxConstraints(
                 maxWidth: min(MediaQuery.sizeOf(context).width * 0.75, 500),
               ),
               decoration: BoxDecoration(
-                color: isMe
-                    ? Theme.of(context).colorScheme.primaryContainer
-                    : (isDark ? const Color(0xFF253229) : Colors.grey.shade200),
+                color: isMe ? colorScheme.primaryContainer : incomingBg,
                 borderRadius: BorderRadius.circular(16),
+                border: !isMe && isDark
+                    ? Border.all(color: AmazonColors.darkBorder, width: 1)
+                    : null,
               ),
               child: Column(
                 crossAxisAlignment:
@@ -78,8 +87,9 @@ class ChatMessageBubble extends StatelessWidget {
                     Text(
                       message.body,
                       style: TextStyle(
+                        height: 1.38,
                         color: isMe
-                            ? Theme.of(context).colorScheme.onPrimaryContainer
+                            ? colorScheme.onPrimaryContainer
                             : (isDark
                                 ? AmazonColors.darkTextPrimary
                                 : Colors.black87),
@@ -94,13 +104,8 @@ class ChatMessageBubble extends StatelessWidget {
                         Text(
                           _formatTime(message.createdAt),
                           style: TextStyle(
-                            fontSize: 10,
-                            color: isMe
-                                ? Theme.of(context)
-                                    .colorScheme
-                                    .onPrimaryContainer
-                                    .withValues(alpha: 0.7)
-                                : (isDark ? Colors.white54 : Colors.black38),
+                            fontSize: 11,
+                            color: metaColor,
                           ),
                         ),
                         if (isMe) ...[
@@ -109,13 +114,10 @@ class ChatMessageBubble extends StatelessWidget {
                             message.readAt != null
                                 ? Icons.done_all
                                 : Icons.done,
-                            size: 14,
+                            size: 15,
                             color: message.readAt != null
-                                ? Theme.of(context).colorScheme.primary
-                                : Theme.of(context)
-                                    .colorScheme
-                                    .onPrimaryContainer
-                                    .withValues(alpha: 0.7),
+                                ? readIconColor
+                                : metaColor,
                           ),
                         ],
                       ],

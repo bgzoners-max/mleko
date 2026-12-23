@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/design_system.dart';
 import '../app_network_image.dart';
 
 class ChatItemContextCard extends StatelessWidget {
@@ -31,20 +32,34 @@ class ChatItemContextCard extends StatelessWidget {
     }
   }
 
+  static String _formatPriceAmount(double value) {
+    final hasDecimals = value % 1 != 0;
+    final fixed = hasDecimals ? value.toStringAsFixed(2) : value.toStringAsFixed(0);
+    final parts = fixed.split('.');
+    final intPart = parts[0].replaceAllMapped(
+      RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
+      (m) => '${m[1]}.',
+    );
+    return parts.length > 1 ? '$intPart,${parts[1]}' : intPart;
+  }
+
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final isDark = theme.brightness == Brightness.dark;
     final hasRoute = productId != null || adId != null;
     final isAd = itemType == 'ad' || adId != null;
+    final secondaryText = AmazonColors.getTextSecondary(context);
 
     return Container(
       margin: const EdgeInsets.fromLTRB(16, 8, 16, 0),
       decoration: BoxDecoration(
-        color: Theme.of(context)
-            .colorScheme
-            .surfaceContainerHighest
-            .withValues(alpha: 0.5),
+        color: isDark
+            ? AmazonColors.darkCard
+            : colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.grey.shade300),
+        border: Border.all(color: AmazonColors.getBorder(context)),
       ),
       child: Material(
         color: Colors.transparent,
@@ -67,12 +82,12 @@ class ChatItemContextCard extends StatelessWidget {
                       : Container(
                           width: 44,
                           height: 44,
-                          color: Theme.of(context).colorScheme.primaryContainer,
+                          color: colorScheme.primaryContainer,
                           child: Icon(
                             isAd
                                 ? Icons.campaign_outlined
                                 : Icons.shopping_bag_outlined,
-                            color: Theme.of(context).colorScheme.primary,
+                            color: colorScheme.onPrimaryContainer,
                             size: 22,
                           ),
                         ),
@@ -87,21 +102,21 @@ class ChatItemContextCard extends StatelessWidget {
                         title,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: Theme.of(context)
-                            .textTheme
-                            .titleSmall
-                            ?.copyWith(fontWeight: FontWeight.bold),
+                        style: theme.textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.bold,
+                          color: AmazonColors.getTextPrimary(context),
+                        ),
                       ),
                       const SizedBox(height: 2),
                       Row(
                         children: [
                           if (price != null) ...[
                             Text(
-                              '${price!.toStringAsFixed(price! % 1 == 0 ? 0 : 2)} RSD${unit != null && unit!.isNotEmpty ? '/$unit' : ''}',
+                              '${_formatPriceAmount(price!)} RSD${unit != null && unit!.isNotEmpty ? '/$unit' : ''}',
                               style: TextStyle(
                                 fontSize: 12,
                                 fontWeight: FontWeight.w600,
-                                color: Theme.of(context).colorScheme.primary,
+                                color: colorScheme.primary,
                               ),
                             ),
                             const SizedBox(width: 8),
@@ -110,7 +125,7 @@ class ChatItemContextCard extends StatelessWidget {
                             isAd ? 'Mali oglas' : 'Proizvod',
                             style: TextStyle(
                               fontSize: 11,
-                              color: Colors.grey.shade600,
+                              color: secondaryText,
                             ),
                           ),
                         ],
@@ -119,7 +134,7 @@ class ChatItemContextCard extends StatelessWidget {
                   ),
                 ),
                 if (hasRoute)
-                  Icon(Icons.chevron_right, color: Colors.grey.shade500),
+                  Icon(Icons.chevron_right, color: secondaryText),
               ],
             ),
           ),

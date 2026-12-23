@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import '../../core/design_system.dart';
 import '../app_back_button.dart';
 
 class ChatScreenAppBar extends StatelessWidget implements PreferredSizeWidget {
@@ -39,7 +40,9 @@ class ChatScreenAppBar extends StatelessWidget implements PreferredSizeWidget {
                   style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w500,
-                    color: Theme.of(context).colorScheme.primary,
+                    color: Theme.of(context).brightness == Brightness.dark
+                        ? AmazonColors.darkTextSecondary
+                        : Theme.of(context).colorScheme.primary,
                   ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,

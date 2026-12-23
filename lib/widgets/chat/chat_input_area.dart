@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/design_system.dart';
 
 /// Područje za unos poruke u direktnom chatu sa vidljivom proširivom (expandable) sekcijom ispod.
 ///
@@ -194,6 +195,9 @@ class _ChatInputAreaState extends State<ChatInputArea> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    final isDark = theme.brightness == Brightness.dark;
+    final secondaryAccent =
+        isDark ? AmazonColors.lightGreen : colorScheme.primary;
     final hasQuickReplies = widget.quickReplies.isNotEmpty;
 
     return Container(
@@ -255,10 +259,16 @@ class _ChatInputAreaState extends State<ChatInputArea> {
                     style: IconButton.styleFrom(
                       backgroundColor: _isExpanded
                           ? colorScheme.primaryContainer
-                          : colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
+                          : (isDark
+                              ? AmazonColors.darkCard
+                              : colorScheme.surfaceContainerHighest
+                                  .withValues(alpha: 0.5)),
                       foregroundColor: _isExpanded
                           ? colorScheme.onPrimaryContainer
-                          : colorScheme.primary,
+                          : secondaryAccent,
+                      side: isDark && !_isExpanded
+                          ? const BorderSide(color: AmazonColors.darkBorder)
+                          : null,
                       padding: const EdgeInsets.all(10),
                     ),
                     icon: Icon(
@@ -275,12 +285,12 @@ class _ChatInputAreaState extends State<ChatInputArea> {
                   onPressed: widget.isSending ? null : () => widget.onSend(),
                   tooltip: 'Pošalji',
                   icon: widget.isSending
-                      ? const SizedBox(
+                      ? SizedBox(
                           width: 20,
                           height: 20,
                           child: CircularProgressIndicator(
                             strokeWidth: 2,
-                            color: Colors.white,
+                            color: colorScheme.onPrimary,
                           ),
                         )
                       : const Icon(Icons.send_rounded, size: 20),
@@ -293,10 +303,15 @@ class _ChatInputAreaState extends State<ChatInputArea> {
               const SizedBox(height: 6),
               Container(
                 decoration: BoxDecoration(
-                  color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.4),
+                  color: isDark
+                      ? AmazonColors.darkCard
+                      : colorScheme.surfaceContainerHighest
+                          .withValues(alpha: 0.4),
                   borderRadius: BorderRadius.circular(14),
                   border: Border.all(
-                    color: colorScheme.outlineVariant.withValues(alpha: 0.45),
+                    color: isDark
+                        ? AmazonColors.darkBorder
+                        : colorScheme.outlineVariant.withValues(alpha: 0.45),
                   ),
                 ),
                 child: Column(
@@ -313,14 +328,16 @@ class _ChatInputAreaState extends State<ChatInputArea> {
                             Icon(
                               Icons.bolt_rounded,
                               size: 16,
-                              color: colorScheme.primary,
+                              color: secondaryAccent,
                             ),
                             const SizedBox(width: 6),
                             Text(
                               'Gotovi šabloni',
                               style: theme.textTheme.labelMedium?.copyWith(
                                 fontWeight: FontWeight.bold,
-                                color: colorScheme.primary,
+                                color: isDark
+                                    ? AmazonColors.darkTextPrimary
+                                    : colorScheme.primary,
                               ),
                             ),
                             const SizedBox(width: 4),
@@ -365,7 +382,7 @@ class _ChatInputAreaState extends State<ChatInputArea> {
                                   ? Icons.keyboard_arrow_up_rounded
                                   : Icons.keyboard_arrow_down_rounded,
                               size: 18,
-                              color: colorScheme.primary,
+                              color: secondaryAccent,
                             ),
                           ],
                         ),
@@ -483,7 +500,9 @@ class _QuickReplyChip extends StatelessWidget {
                   child: Icon(
                     Icons.arrow_upward_rounded,
                     size: 14,
-                    color: colorScheme.primary,
+                    color: theme.brightness == Brightness.dark
+                        ? AmazonColors.lightGreen
+                        : colorScheme.primary,
                   ),
                 ),
               ),

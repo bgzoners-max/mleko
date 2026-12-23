@@ -3,6 +3,11 @@
 Sve značajne promene na projektu **Domaći Market** (`mleko`) dokumentuju se u ovom fajlu.
 Format prati [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [Nepotpisano] - 2026-12-23 — Dark Mode čitljivost i vizuelna hijerarhija u chatu
+
+### Fixed
+- **Dark Mode kontrast kontejnera i chat oblačića** (`lib/core/theme.dart`, `lib/widgets/chat/*`, `lib/screens/chat_screen.dart`): `primaryContainer`/`onPrimaryContainer` u tamnoj temi promenjeni sa narandžasto-na-zelenom (`#E89844` na `#005223`, kontrast ~4.0:1) na zagasitu šumsku zelenu i toplu belu (`#F1F5F2` na `#174E2E`, WCAG AAA ~9.8:1), a `secondaryContainer`/`onSecondaryContainer` na `#1E3A28`/`#E2F3E6` (>8.5:1). Pročitane poruke (`✓✓`) dobile jasno izdvojenu toplo-zlatnu boju (`#FFE082`), polja unosa tamnu `inputDecorationTheme` paletu, a kontekstne kartice u razgovoru tamne okvire i formatiranje cena sa separatorom hiljada (`17.000 RSD/kg`). Dodati regresioni testovi kontrasta i čitljivosti (`test/chat_dark_theme_readability_test.dart`).
+
 ## [Nepotpisano] - 2026-12-19 — Denormalizacija product agregata (performanse, krug 3)
 
 ### Changed

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 
+import '../core/design_system.dart';
 import '../core/responsive.dart';
 import '../core/utils/error_messages.dart';
 import '../models/message_model.dart';
@@ -430,41 +431,55 @@ class _ChatScreenState extends State<ChatScreen> {
                 ChatSellerStatsCard(stats: _sellerStats!),
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-                child: Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: Theme.of(context)
-                        .colorScheme
-                        .primaryContainer
-                        .withValues(alpha: 0.22),
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(
-                      color: Theme.of(context)
-                          .colorScheme
-                          .primary
-                          .withValues(alpha: 0.18),
-                    ),
-                  ),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Icon(
-                        Icons.tips_and_updates_outlined,
-                        size: 18,
-                        color: Theme.of(context).colorScheme.primary,
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          'Možeš odmah poslati brzi odgovor, priložiti sliku ili koristiti opcije za kopiranje i brisanje poruke.',
-                          style:
-                              Theme.of(context).textTheme.bodySmall?.copyWith(
-                                    height: 1.4,
-                                  ),
+                child: Builder(
+                  builder: (ctx) {
+                    final isDark = Theme.of(ctx).brightness == Brightness.dark;
+                    return Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: isDark
+                            ? AmazonColors.darkCard
+                            : Theme.of(ctx)
+                                .colorScheme
+                                .primaryContainer
+                                .withValues(alpha: 0.14),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                          color: isDark
+                              ? AmazonColors.darkBorder
+                              : Theme.of(ctx)
+                                  .colorScheme
+                                  .primary
+                                  .withValues(alpha: 0.18),
                         ),
                       ),
-                    ],
-                  ),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Icon(
+                            Icons.tips_and_updates_outlined,
+                            size: 18,
+                            color: isDark
+                                ? AmazonColors.lightGreen
+                                : Theme.of(ctx).colorScheme.primary,
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              'Možeš odmah poslati brzi odgovor, priložiti sliku ili koristiti opcije za kopiranje i brisanje poruke.',
+                              style:
+                                  Theme.of(ctx).textTheme.bodySmall?.copyWith(
+                                        height: 1.4,
+                                        color: isDark
+                                            ? AmazonColors.darkTextSecondary
+                                            : null,
+                                      ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    );
+                  },
                 ),
               ),
               Expanded(
@@ -530,6 +545,13 @@ class _ChatScreenState extends State<ChatScreen> {
                                   child: _loadingOlder
                                       ? const CircularProgressIndicator()
                                       : TextButton.icon(
+                                          style: Theme.of(context).brightness ==
+                                                  Brightness.dark
+                                              ? TextButton.styleFrom(
+                                                  foregroundColor:
+                                                      AmazonColors.lightGreen,
+                                                )
+                                              : null,
                                           icon: const Icon(Icons.expand_less,
                                               size: 18),
                                           label: const Text(
@@ -592,7 +614,9 @@ class _ChatScreenState extends State<ChatScreen> {
                         Text(
                           'kuca...',
                           style: TextStyle(
-                              fontSize: 12, color: Colors.grey.shade600),
+                            fontSize: 12,
+                            color: AmazonColors.getTextSecondary(context),
+                          ),
                         ),
                       ],
                     ),

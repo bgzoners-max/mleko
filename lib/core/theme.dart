@@ -112,6 +112,39 @@ IconButtonThemeData _buildIconButtonTheme({
   );
 }
 
+InputDecorationTheme _buildInputDecorationTheme({
+  required double radius,
+  required Color borderColor,
+  required Color focusColor,
+  required Color errorColor,
+  required Color fillColor,
+  required double inputPaddingV,
+  double focusWidth = 2.0,
+  TextStyle? hintStyle,
+  TextStyle? labelStyle,
+  TextStyle? errorStyle,
+}) {
+  OutlineInputBorder outline(Color color, [double width = 1.0]) =>
+      OutlineInputBorder(
+        borderRadius: BorderRadius.circular(radius),
+        borderSide: BorderSide(color: color, width: width),
+      );
+  return InputDecorationTheme(
+    border: outline(borderColor),
+    enabledBorder: outline(borderColor),
+    focusedBorder: outline(focusColor, focusWidth),
+    errorBorder: outline(errorColor),
+    focusedErrorBorder: outline(errorColor, focusWidth),
+    filled: true,
+    fillColor: fillColor,
+    hintStyle: hintStyle,
+    labelStyle: labelStyle,
+    errorStyle: errorStyle,
+    contentPadding:
+        EdgeInsets.symmetric(horizontal: 16, vertical: inputPaddingV),
+  );
+}
+
 /// Tipografski sistem: Bitter (topli zanatski serif) za naslove —
 /// Display / Headline / Title role nose identitet "nasleđa i sela",
 /// dok Roboto ostaje sans podloga za Body / Label (čitljivost na
@@ -260,48 +293,18 @@ ThemeData _buildBaseTheme({required bool compact, double fontScale = 1.0}) {
       minVerticalPadding: listTileMinVerticalPadding,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
     ),
-    inputDecorationTheme: InputDecorationTheme(
-      border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(16),
-        borderSide: const BorderSide(
-          color: Color(0xFFCFD8DC),
-        ),
-      ),
-      enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(16),
-        borderSide: const BorderSide(
-          color: Color(0xFFCFD8DC),
-        ),
-      ),
-      focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(16),
-        borderSide: const BorderSide(
-          color: Color(0xFF245938),
-          width: 2.0,
-        ),
-      ),
-      errorBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(16),
-        borderSide: const BorderSide(
-          color: Color(0xFFD32F2F),
-        ),
-      ),
-      focusedErrorBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(16),
-        borderSide: const BorderSide(
-          color: Color(0xFFD32F2F),
-          width: 2.0,
-        ),
-      ),
-      filled: true,
+    inputDecorationTheme: _buildInputDecorationTheme(
+      radius: 16,
+      borderColor: const Color(0xFFCFD8DC),
+      focusColor: const Color(0xFF245938),
+      errorColor: const Color(0xFFD32F2F),
       fillColor: const Color(0xFFF8F9F8),
+      inputPaddingV: inputPaddingV,
       errorStyle: const TextStyle(
         fontSize: 12,
         height: 1.3,
         color: Color(0xFFD32F2F),
       ),
-      contentPadding:
-          EdgeInsets.symmetric(horizontal: 16, vertical: inputPaddingV),
     ),
     bottomSheetTheme: const BottomSheetThemeData(
       backgroundColor: Colors.white,
@@ -518,15 +521,16 @@ ThemeData buildAppDarkTheme({bool compact = false, double fontScale = 1.0}) {
       surfaceContainerHighest: Color(0xFF424940),
       onSurfaceVariant: Color(0xFFD0D6CB), // Malo svetlije za bolji kontrast (WCAG AA)
       outline: Color(0xFF8C9388),
+      outlineVariant: Color(0xFF2B3A30),
       shadow: Colors.black,
       inverseSurface: Color(0xFFE2E3DD),
       onInverseSurface: Color(0xFF1A1C19),
       tertiary: Color(0xFFE89844),
       onTertiary: Color(0xFF142419),
-      primaryContainer: Color(0xFF005223),
-      onPrimaryContainer: Color(0xFFE89844), // Topli kontrast za sitan tekst
-      secondaryContainer: Color(0xFF386B41),
-      onSecondaryContainer: Color(0xFFE89844),
+      primaryContainer: Color(0xFF174E2E), // Zagasita šumska zelena za visoku čitljivost
+      onPrimaryContainer: Color(0xFFF1F5F2), // Topla bela (WCAG AAA ~9.8:1)
+      secondaryContainer: Color(0xFF1E3A28),
+      onSecondaryContainer: Color(0xFFE2F3E6),
     ),
     appBarTheme: AppBarTheme(
       centerTitle: false,
@@ -587,11 +591,16 @@ ThemeData buildAppDarkTheme({bool compact = false, double fontScale = 1.0}) {
       touch: touch,
       compact: compact,
     ),
-    inputDecorationTheme: InputDecorationTheme(
-      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-      filled: true,
-      contentPadding:
-          EdgeInsets.symmetric(horizontal: 16, vertical: inputPaddingV),
+    inputDecorationTheme: _buildInputDecorationTheme(
+      radius: 12,
+      borderColor: const Color(0xFF2B3A30),
+      focusColor: const Color(0xFF81C784),
+      focusWidth: 1.8,
+      errorColor: const Color(0xFFF2B8B5),
+      fillColor: const Color(0xFF1B241E),
+      inputPaddingV: inputPaddingV,
+      hintStyle: const TextStyle(color: Color(0xFF98A69A), height: 1.3),
+      labelStyle: const TextStyle(color: Color(0xFFD0D6CB)),
     ),
     bottomSheetTheme: const BottomSheetThemeData(
       backgroundColor: Color(0xFF1B241E),
