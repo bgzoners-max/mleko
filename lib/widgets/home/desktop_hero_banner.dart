@@ -79,6 +79,26 @@ class DesktopHeroBanner extends StatelessWidget {
               ),
             ),
 
+            // 2b. Topli "izlazeće sunce" odsjaj u gornjem desnom uglu
+            Positioned.fill(
+              child: IgnorePointer(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: RadialGradient(
+                      center: const Alignment(0.85, -0.95),
+                      radius: 0.95,
+                      colors: [
+                        AmazonColors.amberLight.withValues(alpha: 0.24),
+                        AmazonColors.amber.withValues(alpha: 0.07),
+                        Colors.transparent,
+                      ],
+                      stops: const [0.0, 0.45, 1.0],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+
             // 3. Suptilni vertikalni preliv odozdo za stubove poverenja
             Positioned.fill(
               child: DecoratedBox(
@@ -216,8 +236,24 @@ class DesktopHeroBanner extends StatelessWidget {
       runSpacing: 10,
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
-        // Primarno dugme: Istraži ponudu hrane
-        ElevatedButton.icon(
+        // Primarno dugme: Istraži ponudu hrane (medeni gradijent + sjaj)
+        DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [AmazonColors.amber, AmazonColors.amberHover],
+            ),
+            borderRadius: BorderRadius.circular(10),
+            boxShadow: [
+              BoxShadow(
+                color: AmazonColors.amber.withValues(alpha: 0.38),
+                blurRadius: 14,
+                offset: const Offset(0, 4),
+              ),
+            ],
+          ),
+          child: ElevatedButton.icon(
           onPressed: () {
             if (onExploreFood != null) {
               onExploreFood!();
@@ -237,10 +273,10 @@ class DesktopHeroBanner extends StatelessWidget {
             ),
           ),
           style: ElevatedButton.styleFrom(
-            backgroundColor: AmazonColors.amber,
+            backgroundColor: Colors.transparent,
             foregroundColor: Colors.white,
-            elevation: 2,
-            shadowColor: Colors.black.withValues(alpha: 0.3),
+            elevation: 0,
+            shadowColor: Colors.transparent,
             padding: EdgeInsets.symmetric(
               horizontal: isCompactDesktop ? 18 : 22,
               vertical: isCompactDesktop ? 12 : 14,
@@ -249,6 +285,7 @@ class DesktopHeroBanner extends StatelessWidget {
               borderRadius: BorderRadius.circular(10),
             ),
           ),
+        ),
         ),
 
         // Sekundarno dugme: Mali oglasi

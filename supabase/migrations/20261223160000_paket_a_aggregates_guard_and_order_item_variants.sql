@@ -137,6 +137,13 @@ $$;
 -- ----------------------------------------------------------------------------
 -- 3. A2: create_order_with_items upisuje variant_id i variant_label u order_items
 -- ----------------------------------------------------------------------------
+-- Eksplicitno ukloni postojeci 13-arg potpis (isti potpis se ponovo kreira
+-- ispod; GRANT/REVOKE na kraju funkcije se ponovo primenjuju) kako ne bi
+-- ostao stari overload.
+DROP FUNCTION IF EXISTS public.create_order_with_items(
+  UUID, UUID, TEXT, JSONB, TEXT, TEXT, TEXT, TEXT, TEXT, UUID, UUID, NUMERIC, TEXT
+);
+
 CREATE OR REPLACE FUNCTION public.create_order_with_items(
   p_buyer_id UUID,
   p_seller_id UUID,

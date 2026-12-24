@@ -16,7 +16,6 @@ class CategoryGrid extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final textScaler = MediaQuery.textScalerOf(context);
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     final scaledFontSize = textScaler.scale(12.0);
 
     return LayoutBuilder(
@@ -52,82 +51,131 @@ class CategoryGrid extends StatelessWidget {
             mainAxisExtent: cardHeight,
           ),
           itemCount: topCategories.length,
-          itemBuilder: (context, index) {
-            final cat = topCategories[index];
-            final catColor = getFoodCategoryColor(cat.name);
+          itemBuilder: (context, index) =>
+              _CategoryTile(category: topCategories[index]),
+        );
+      },
+    );
+  }
+}
 
-            return Semantics(
-              button: true,
-              label: 'Kategorija ${cat.name}',
-              child: Container(
-                decoration: BoxDecoration(
-                  color: isDark ? AmazonColors.darkCard : AmazonColors.cardWhite,
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(
-                    color: isDark
-                        ? AmazonColors.darkBorder
-                        : AmazonColors.borderGray,
-                    width: 1.0,
-                  ),
-                  boxShadow: AmazonColors.getCardShadow(context),
-                ),
-                child: Material(
-                  color: Colors.transparent,
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(10),
-                    onTap: () =>
-                        context.push('/categories/${cat.id}', extra: cat),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 4,
+/// Pločica kategorije sa blagim tonom boje kategorije, hover "podizanjem" i
+/// naglašenim okvirom u boji kategorije.
+class _CategoryTile extends StatefulWidget {
+  final dynamic category;
+
+  const _CategoryTile({required this.category});
+
+  @override
+  State<_CategoryTile> createState() => _CategoryTileState();
+}
+
+class _CategoryTileState extends State<_CategoryTile> {
+  bool _hovered = false;
+
+  void _setHovered(bool value) {
+    if (_hovered != value) setState(() => _hovered = value);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cat = widget.category;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final catColor = getFoodCategoryColor(cat.name);
+    final surface = isDark ? AmazonColors.darkCard : AmazonColors.cardWhite;
+    final tint = Color.alphaBlend(
+      catColor.withValues(alpha: isDark ? 0.12 : 0.07),
+      surface,
+    );
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    final duration =
+        reduceMotion ? Duration.zero : const Duration(milliseconds: 170);
+
+    return Semantics(
+      button: true,
+      label: 'Kategorija ${cat.name}',
+      child: AnimatedContainer(
+        duration: duration,
+        curve: Curves.easeOutCubic,
+        transform: Matrix4.translationValues(0, _hovered ? -2.0 : 0, 0),
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.centerLeft,
+            end: Alignment.centerRight,
+            colors: [tint, surface],
+            stops: const [0.0, 0.85],
+          ),
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(
+            color: _hovered
+                ? catColor.withValues(alpha: 0.6)
+                : (isDark ? AmazonColors.darkBorder : AmazonColors.borderGray),
+            width: 1.0,
+          ),
+          boxShadow: AmazonColors.getCardShadow(context, isHovered: _hovered),
+        ),
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(10),
+            onHover: _setHovered,
+            onTap: () => context.push('/categories/${cat.id}', extra: cat),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              child: Row(
+                children: [
+                  AnimatedScale(
+                    scale: _hovered ? 1.1 : 1.0,
+                    duration: duration,
+                    curve: Curves.easeOutBack,
+                    child: Container(
+                      width: 28,
+                      height: 28,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: [
+                            catColor.withValues(alpha: 0.24),
+                            catColor.withValues(alpha: 0.10),
+                          ],
+                        ),
+                        borderRadius: BorderRadius.circular(7),
+                        border: Border.all(
+                          color: catColor.withValues(alpha: 0.28),
+                          width: 0.8,
+                        ),
                       ),
-                      child: Row(
-                        children: [
-                          Container(
-                            width: 28,
-                            height: 28,
-                            alignment: Alignment.center,
-                            decoration: BoxDecoration(
-                              color: catColor.withValues(alpha: 0.14),
-                              borderRadius: BorderRadius.circular(7),
-                              border: Border.all(
-                                color: catColor.withValues(alpha: 0.25),
-                                width: 0.8,
-                              ),
-                            ),
-                            child: buildCategoryIcon(
-                              cat.icon,
-                              size: 15,
-                              color: catColor,
-                            ),
-                          ),
-                          const SizedBox(width: 7),
-                          Expanded(
-                            child: Text(
-                              cat.name,
-                              style: TextStyle(
-                                fontWeight: FontWeight.w700,
-                                fontSize: 11.5,
-                                color: isDark
-                                    ? AmazonColors.darkTextPrimary
-                                    : AmazonColors.textPrimary,
-                                height: 1.15,
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                        ],
+                      child: buildCategoryIcon(
+                        cat.icon,
+                        size: 15,
+                        color: catColor,
                       ),
                     ),
                   ),
-                ),
+                  const SizedBox(width: 7),
+                  Expanded(
+                    child: Text(
+                      cat.name,
+                      style: TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 11.5,
+                        color: isDark
+                            ? AmazonColors.darkTextPrimary
+                            : AmazonColors.textPrimary,
+                        height: 1.15,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ],
               ),
-            );
-          },
-        );
-      },
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

@@ -80,8 +80,8 @@ void main() {
         ),
       );
 
-      expect(lightBase, equals(Colors.grey.shade300));
-      expect(darkBase, equals(Colors.grey.shade800));
+      expect(lightBase, equals(const Color(0xFFE6E0D0)));
+      expect(darkBase, equals(const Color(0xFF212C25)));
     });
 
     testWidgets('All skeleton widgets render cleanly in light and dark mode', (tester) async {

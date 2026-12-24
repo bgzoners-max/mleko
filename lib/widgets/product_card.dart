@@ -9,6 +9,7 @@ import '../models/product_model.dart';
 import '../providers/app_settings_provider.dart';
 import '../utils/sales_counter_formatter.dart';
 import 'app_network_image.dart';
+import 'product_card_parts.dart';
 import 'rustic_image_placeholder.dart';
 
 class ProductCard extends StatefulWidget {
@@ -54,9 +55,11 @@ class _ProductCardState extends State<ProductCard> {
 
   Widget _buildCard(BuildContext context, bool gridMode) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final animationsOn = (context.read<AppSettingsProvider?>()?.animationsEnabled ?? true) &&
+        !MediaQuery.disableAnimationsOf(context);
     final cardBg = isDark ? AmazonColors.darkCard : AmazonColors.cardWhite;
     final borderColor = _isHovered
-        ? AmazonColors.amber
+        ? AmazonColors.amber.withValues(alpha: 0.85)
         : (isDark ? AmazonColors.darkBorder : AmazonColors.borderGray);
 
     final hasValidImage = widget.product.imageUrls.isNotEmpty &&
@@ -67,16 +70,7 @@ class _ProductCardState extends State<ProductCard> {
         : AppNetworkImage.thumbnail(
             imageUrl: widget.product.imageUrls.first,
             fit: BoxFit.cover,
-            placeholder: Container(
-              color: isDark ? const Color(0xFF1B241E) : const Color(0xFFF0EDE5),
-              child: const Center(
-                child: SizedBox(
-                  width: 20,
-                  height: 20,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                ),
-              ),
-            ),
+            placeholder: const ProductImageLoadingPlaceholder(),
             errorWidget: const RusticImagePlaceholder(),
           );
 
@@ -91,8 +85,10 @@ class _ProductCardState extends State<ProductCard> {
           child: Hero(
             tag: effectiveHeroTag,
             child: AnimatedScale(
-              scale: _isHovered ? 1.04 : 1.0,
-              duration: const Duration(milliseconds: 220),
+              scale: _isHovered ? 1.06 : 1.0,
+              duration: animationsOn
+                  ? const Duration(milliseconds: 320)
+                  : Duration.zero,
               curve: Curves.easeOutCubic,
               child: gridMode
                   ? SizedBox.expand(child: imageChild)
@@ -129,29 +125,29 @@ class _ProductCardState extends State<ProductCard> {
               runSpacing: 4,
               children: [
                 if (!widget.product.isAvailable)
-                  const _AmazonBadge(
+                  const ProductCardBadge(
                     label: 'RASPRODATO',
                     backgroundColor: AmazonColors.slate,
                   ),
                 if (_isNew)
-                  const _AmazonBadge(
+                  const ProductCardBadge(
                     label: 'NOVO',
                     backgroundColor: AmazonColors.green,
                   ),
                 if (formatSalesBadge(widget.salesCount ?? widget.product.orderCount) != null)
-                  _AmazonBadge(
+                  ProductCardBadge(
                     label: formatSalesBadge(widget.salesCount ?? widget.product.orderCount)!,
                     backgroundColor: AmazonColors.amber,
                     textColor: AmazonColors.darkNavy,
                   )
                 else if (widget.isPopular)
-                  const _AmazonBadge(
+                  const ProductCardBadge(
                     label: 'PREPORUKA',
                     backgroundColor: AmazonColors.amber,
                     textColor: AmazonColors.darkNavy,
                   ),
                 if (widget.product.sellerIsVerified)
-                  const _AmazonBadge(
+                  const ProductCardBadge(
                     label: 'PROVERENO',
                     backgroundColor: AmazonColors.link,
                   ),
@@ -159,50 +155,11 @@ class _ProductCardState extends State<ProductCard> {
             ),
           ),
         ),
-        // Brza akcija na hover (desktop grid)
-        if (gridMode)
-          Positioned(
-            bottom: 8,
-            left: 12,
-            right: 12,
-            child: AnimatedOpacity(
-              opacity: _isHovered ? 1.0 : 0.0,
-              duration: const Duration(milliseconds: 180),
-              curve: Curves.easeOutCubic,
-              child: Container(
-                height: 28,
-                decoration: BoxDecoration(
-                  color: AmazonColors.amber,
-                  borderRadius: BorderRadius.circular(6),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.25),
-                      blurRadius: 4,
-                      offset: const Offset(0, 2),
-                    ),
-                  ],
-                ),
-                child: const Center(
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(Icons.visibility_outlined, size: 14, color: Colors.white),
-                      SizedBox(width: 5),
-                      Text(
-                        'Pogledaj detalje',
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w800,
-                          color: Colors.white,
-                          letterSpacing: 0.2,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
+        // Dubina + brza akcija na hover (desktop grid)
+        if (gridMode) ...[
+          ProductCardBottomScrim(visible: _isHovered, animate: animationsOn),
+          ProductCardHoverCta(visible: _isHovered, animate: animationsOn),
+        ],
         // Favorite button top-right
         if (widget.onFavoriteToggle != null)
           Positioned(
@@ -214,14 +171,25 @@ class _ProductCardState extends State<ProductCard> {
                 width: 32,
                 height: 32,
                 decoration: BoxDecoration(
-                  color: isDark
-                      ? const Color(0xFF1B241E).withValues(alpha: 0.85)
-                      : Colors.white.withValues(alpha: 0.92),
+                  color: widget.isFavorite == true
+                      ? (isDark
+                          ? const Color(0xFF3A1F1C).withValues(alpha: 0.92)
+                          : const Color(0xFFFFF0EE).withValues(alpha: 0.96))
+                      : (isDark
+                          ? const Color(0xFF1B241E).withValues(alpha: 0.85)
+                          : Colors.white.withValues(alpha: 0.92)),
                   shape: BoxShape.circle,
+                  border: Border.all(
+                    color: Colors.white.withValues(alpha: isDark ? 0.06 : 0.7),
+                    width: 0.8,
+                  ),
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.12),
-                      blurRadius: 6,
+                      color: (widget.isFavorite == true
+                              ? const Color(0xFFE04F44)
+                              : Colors.black)
+                          .withValues(alpha: 0.16),
+                      blurRadius: 8,
                       offset: const Offset(0, 2),
                     ),
                   ],
@@ -553,45 +521,6 @@ class _ProductCardState extends State<ProductCard> {
       onExit: (_) => setState(() => _isHovered = false),
       cursor: SystemMouseCursors.click,
       child: card,
-    );
-  }
-}
-
-class _AmazonBadge extends StatelessWidget {
-  final String label;
-  final Color backgroundColor;
-  final Color textColor;
-
-  const _AmazonBadge({
-    required this.label,
-    required this.backgroundColor,
-    this.textColor = Colors.white,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-      decoration: BoxDecoration(
-        color: backgroundColor.withValues(alpha: 0.95),
-        borderRadius: BorderRadius.circular(6),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.15),
-            blurRadius: 3,
-            offset: const Offset(0, 1),
-          ),
-        ],
-      ),
-      child: Text(
-        label,
-        style: TextStyle(
-          fontSize: 10,
-          fontWeight: FontWeight.w800,
-          color: textColor,
-          letterSpacing: 0.5,
-        ),
-      ),
     );
   }
 }

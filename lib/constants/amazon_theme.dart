@@ -89,23 +89,35 @@ class AmazonColors {
         : dealRed;
   }
 
-  /// Meka, difuzna organska senka za kartice
+  /// Meka, slojevita organska senka za kartice: široka ambijentalna senka
+  /// (dubina) + uska kontaktna senka (oštrina ivice). Na hover kartica se
+  /// vidno "podiže".
   static List<BoxShadow> getCardShadow(BuildContext context, {bool isHovered = false}) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     if (isDark) {
       return [
         BoxShadow(
-          color: Colors.black.withValues(alpha: isHovered ? 0.35 : 0.2),
-          blurRadius: isHovered ? 16 : 8,
-          offset: Offset(0, isHovered ? 6 : 2),
+          color: Colors.black.withValues(alpha: isHovered ? 0.40 : 0.24),
+          blurRadius: isHovered ? 26 : 14,
+          offset: Offset(0, isHovered ? 10 : 4),
+        ),
+        BoxShadow(
+          color: Colors.black.withValues(alpha: isHovered ? 0.30 : 0.18),
+          blurRadius: isHovered ? 8 : 3,
+          offset: Offset(0, isHovered ? 3 : 1),
         ),
       ];
     }
     return [
       BoxShadow(
-        color: const Color(0xFF142419).withValues(alpha: isHovered ? 0.09 : 0.04),
-        blurRadius: isHovered ? 18 : 8,
-        offset: Offset(0, isHovered ? 6 : 2),
+        color: const Color(0xFF142419).withValues(alpha: isHovered ? 0.10 : 0.05),
+        blurRadius: isHovered ? 28 : 14,
+        offset: Offset(0, isHovered ? 12 : 4),
+      ),
+      BoxShadow(
+        color: const Color(0xFF142419).withValues(alpha: isHovered ? 0.08 : 0.05),
+        blurRadius: isHovered ? 8 : 3,
+        offset: Offset(0, isHovered ? 3 : 1),
       ),
     ];
   }

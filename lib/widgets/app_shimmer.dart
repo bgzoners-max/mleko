@@ -10,12 +10,12 @@ class AppShimmer extends StatelessWidget {
 
   static Color getBaseColor(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    return isDark ? Colors.grey.shade800 : Colors.grey.shade300;
+    return isDark ? const Color(0xFF212C25) : const Color(0xFFE6E0D0);
   }
 
   static Color getHighlightColor(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    return isDark ? Colors.grey.shade700 : Colors.grey.shade100;
+    return isDark ? const Color(0xFF2D3B32) : const Color(0xFFF8F5EC);
   }
 
   @override
@@ -55,31 +55,38 @@ class ShimmerBlock extends StatelessWidget {
   }
 }
 
-/// Skeleton za ProductCard grid stavku.
+/// Skeleton za ProductCard grid stavku — vizuelno identičan pravoj kartici
+/// (isti radijus, okvir, senka i raspored), pa nema "skoka" pri učitavanju.
 class ProductCardSkeleton extends StatelessWidget {
   const ProductCardSkeleton({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return const Card(
+    return Container(
+      decoration: BoxDecoration(
+        color: AmazonColors.getCardSurface(context),
+        borderRadius: BorderRadius.circular(AppDesign.radiusL),
+        border: Border.all(color: AmazonColors.getBorder(context)),
+        boxShadow: AmazonColors.getCardShadow(context),
+      ),
       clipBehavior: Clip.antiAlias,
-      child: AppShimmer(
+      child: const AppShimmer(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Expanded(child: ShimmerBlock(borderRadius: 0)),
             Padding(
-              padding: AppDesign.paddingS,
+              padding: EdgeInsets.fromLTRB(12, 10, 12, 12),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  ShimmerBlock(width: 60, height: 10),
-                  AppDesign.boxXS,
-                  ShimmerBlock(width: 120, height: 14),
-                  AppDesign.boxS,
-                  ShimmerBlock(width: 80, height: 16),
-                  AppDesign.boxS,
-                  ShimmerBlock(width: 100, height: 10),
+                  ShimmerBlock(width: 56, height: 9, borderRadius: 4),
+                  SizedBox(height: 6),
+                  ShimmerBlock(width: 128, height: 13, borderRadius: 5),
+                  SizedBox(height: 8),
+                  ShimmerBlock(width: 84, height: 16, borderRadius: 5),
+                  SizedBox(height: 8),
+                  ShimmerBlock(width: 104, height: 10, borderRadius: 4),
                 ],
               ),
             ),
