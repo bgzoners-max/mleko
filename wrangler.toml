@@ -2,17 +2,18 @@ name = "domacimarket"
 compatibility_date = "2026-12-19"
 pages_build_dir = "build/cloudflare-deploy"
 
-[env.production]
-  [env.production.vars]
-    R2_PUBLIC_BASE_URL = "https://cdn.domacimarket.rs"
-  [env.production.kv_namespaces]
-    binding = "RATE_LIMIT_KV"
-    id = "4b63174b558746b4a8439185dc1fb9f4"
-    preview_id = " placeholder za preview "
-
 [[r2_buckets]]
-  binding = "MEDIA_BUCKET"
-  bucket_name = "domacimarket-media"
+binding = "MEDIA_BUCKET"
+bucket_name = "domacimarket-media"
 
-[[uploads]]
-  directory = "build/cloudflare-deploy"
+[env.production]
+[env.production.vars]
+R2_PUBLIC_BASE_URL = "https://cdn.domacimarket.rs"
+
+[[env.production.kv_namespaces]]
+binding = "RATE_LIMIT_KV"
+id = "4b63174b558746b4a8439185dc1fb9f4"
+
+[[env.production.r2_buckets]]
+binding = "MEDIA_BUCKET"
+bucket_name = "domacimarket-media"

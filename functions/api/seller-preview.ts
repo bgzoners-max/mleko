@@ -110,13 +110,41 @@ export const onRequestGet: PagesFunction<PublicSupabaseEnv> = async (context) =>
     return context.next();
   }
 
-  const { data: sellerData } = await supabase
-    .from("public_profiles")
-    .select(
-      "id, display_name, farm_name, city, location, profile_image_url, seller_story, is_verified, role, seller_tags",
-    )
-    .eq("id", sellerId)
-    .maybeSingle();
+  let sellerData: unknown = null;
+  try {
+    const { data, error } = await supabase
+      .from("public_profiles")
+      .select(
+        "id, display_name, farm_name, city, location, profile_image_url, seller_story, is_verified, role, seller_tags",
+      )
+      .eq("id", sellerId)
+      .maybeSingle();
+
+    if (error) {
+      console.error("seller-preview DB error:", error);
+      return new Response("Service temporarily unavailable.", {
+        status: 503,
+        headers: {
+          "content-type": "text/plain; charset=utf-8",
+          "cache-control": "no-store, max-age=0",
+          "x-robots-tag": "noindex, nofollow",
+          vary: "User-Agent",
+        },
+      });
+    }
+    sellerData = data;
+  } catch (err) {
+    console.error("seller-preview unexpected error:", err);
+    return new Response("Service temporarily unavailable.", {
+      status: 503,
+      headers: {
+        "content-type": "text/plain; charset=utf-8",
+        "cache-control": "no-store, max-age=0",
+        "x-robots-tag": "noindex, nofollow",
+        vary: "User-Agent",
+      },
+    });
+  }
 
   const seller = sellerData as SellerProfileRow | null;
   if (!seller || seller.role !== "seller") {

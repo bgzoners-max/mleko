@@ -139,6 +139,33 @@ void main() {
     }
   }
 
+  // Optimizuj PWA ikonice u web/icons (palette PNG-8 sa 256 boja čuva tačne dimenzije 192/512)
+  final webIconsDir = Directory('web/icons');
+  if (webIconsDir.existsSync()) {
+    for (final f in webIconsDir.listSync().whereType<File>()) {
+      if (!f.path.endsWith('.png')) continue;
+      final originalBytes = f.readAsBytesSync();
+      final originalSize = originalBytes.length;
+      final decoded = img.decodePng(originalBytes);
+      if (decoded == null) continue;
+      final quantized = img.quantize(
+        decoded,
+        numberOfColors: 256,
+        dither: img.DitherKernel.floydSteinberg,
+      );
+      final optimizedBytes = img.encodePng(quantized, level: 9);
+      if (optimizedBytes.length < originalSize) {
+        f.writeAsBytesSync(optimizedBytes);
+        final saved = originalSize - optimizedBytes.length;
+        totalBytesSaved += saved;
+        print(
+          'Optimizovana PWA ikona: ${f.path} (${decoded.width}x${decoded.height}, '
+          '${(originalSize / 1024).toStringAsFixed(1)} KB -> ${(optimizedBytes.length / 1024).toStringAsFixed(1)} KB)',
+        );
+      }
+    }
+  }
+
   print('--------------------------------------------------');
   print('UKUPNA UŠTEDA NA ASSETIMA: ${(totalBytesSaved / (1024 * 1024)).toStringAsFixed(2)} MB');
   print('=== KRAJ OPTIMIZACIJE ===');

@@ -280,32 +280,6 @@ class DesktopTopUtilityStrip extends StatelessWidget {
                 ),
               ),
               const Spacer(),
-              // Lokacija brzi selektor
-              InkWell(
-                onTap: () => openLocationDialog(context),
-                borderRadius: BorderRadius.circular(4),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Icon(Icons.location_on, size: 14, color: AmazonColors.amber),
-                      const SizedBox(width: 4),
-                      Text(
-                        selectedRegion != null ? 'Region: $selectedRegion' : 'Srbija: Svi regioni',
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      const SizedBox(width: 2),
-                      Icon(Icons.keyboard_arrow_down, size: 14, color: Colors.white.withValues(alpha: 0.8)),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(width: 14),
               // Email sa ikonicom za kopiranje i dijalogom
               Row(
                 mainAxisSize: MainAxisSize.min,

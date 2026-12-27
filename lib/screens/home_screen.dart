@@ -14,7 +14,6 @@ import '../providers/app_settings_provider.dart';
 import '../providers/app_state.dart';
 import '../providers/categories_provider.dart';
 import '../providers/cart_provider.dart';
-import '../providers/classifieds_provider.dart';
 import '../providers/location_provider.dart';
 import '../services/services.dart';
 
@@ -212,18 +211,21 @@ class _HomeScreenState extends State<HomeScreen> {
                                           context.go('/classifieds');
                                         },
                                         onSearchTag: (tag) {
-                                          if (tag.contains('Traktori')) {
+                                          if (tag.startsWith('classifieds:')) {
+                                            final slug = tag.substring(
+                                              'classifieds:'.length,
+                                            );
                                             context
                                                 .read<AppSettingsProvider>()
                                                 .setMarketMode(
                                                     MarketMode.classifieds);
-                                            context
-                                                .read<ClassifiedsProvider>()
-                                                .search(tag);
-                                            context.go('/classifieds');
+                                            context.go(
+                                              '/classifieds?category=$slug',
+                                            );
                                           } else {
                                             context.push(
-                                                '/search?q=${Uri.encodeComponent(tag)}');
+                                              '/search?category=${Uri.encodeComponent(tag)}',
+                                            );
                                           }
                                         },
                                       ),

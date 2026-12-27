@@ -1,16 +1,16 @@
-import { createClient } from "@supabase/supabase-js";
 import {
   buildHtml,
   isBot,
   normalizeBaseUrl,
   normalizeImageUrl,
   resolvePublicBaseUrl,
+  type HtmlSection,
 } from "./_shared/preview-utils.js";
-
-declare const process: any;
+import { createAnonSupabaseClient } from "./_shared/directory-ssr.js";
 
 type ProductRow = {
   id: string;
+  seller_id?: string | null;
   name: string;
   description: string | null;
   location: string | null;
@@ -104,18 +104,11 @@ export async function handleProductPreview(
       });
     }
 
-    const fallbackImageUrl = `${publicBaseUrl}/icons/Icon-512.png`;
+    const fallbackImageUrl = `${publicBaseUrl}/og-banner.jpg`;
 
-    const supabaseUrl =
-      env?.SUPABASE_URL ||
-      (typeof process !== "undefined" ? process.env?.SUPABASE_URL : undefined);
-    const supabaseAnonKey =
-      env?.SUPABASE_ANON_KEY ||
-      (typeof process !== "undefined"
-        ? process.env?.SUPABASE_ANON_KEY
-        : undefined);
+    const supabase = createAnonSupabaseClient(env);
 
-    if (!supabaseUrl || !supabaseAnonKey) {
+    if (!supabase) {
       const html = buildHtml({
         title: FALLBACK_TITLE,
         description: FALLBACK_DESCRIPTION,
@@ -138,19 +131,19 @@ export async function handleProductPreview(
       });
     }
 
-    const supabase = createClient(supabaseUrl, supabaseAnonKey, {
-      auth: { autoRefreshToken: false, persistSession: false },
-    });
-
     const { data, error } = await supabase
       .from("products")
       .select(
-        "id, name, description, location, price_per_kg, unit_type, image_urls, available_now, category",
+        "id, seller_id, name, description, location, price_per_kg, unit_type, image_urls, available_now, category",
       )
       .eq("id", productId)
       .maybeSingle();
 
-    const product = error ? null : (data as ProductRow | null);
+    if (error) {
+      throw error;
+    }
+
+    const product = data as ProductRow | null;
     const title = product
       ? `${product.name} | Domaći market`
       : "Proizvod nije pronađen | Domaći market";
@@ -169,7 +162,10 @@ export async function handleProductPreview(
     const nextYear = new Date().getFullYear() + 1;
     const priceValidUntil = `${nextYear}-12-31`;
 
-    const jsonLd = product
+    const hasPositivePrice =
+      product?.price_per_kg != null && product.price_per_kg > 0;
+
+    const productJsonLd = product
       ? {
           "@context": "https://schema.org",
           "@type": "Product",
@@ -189,7 +185,7 @@ export async function handleProductPreview(
           offers: {
             "@type": "Offer",
             priceCurrency: "RSD",
-            price: product.price_per_kg != null ? product.price_per_kg : 0,
+            ...(hasPositivePrice ? { price: product.price_per_kg } : {}),
             availability,
             itemCondition: "https://schema.org/NewCondition",
             priceValidUntil,
@@ -199,9 +195,67 @@ export async function handleProductPreview(
               name: product.location
                 ? `Poljoprivredno gazdinstvo (${product.location})`
                 : "Domaći Market",
+              ...(product.seller_id
+                ? {
+                    url: `${publicBaseUrl}/seller/${encodeURIComponent(product.seller_id)}`,
+                  }
+                : {}),
             },
           },
         }
+      : undefined;
+
+    const breadcrumbJsonLd = product
+      ? {
+          "@context": "https://schema.org",
+          "@type": "BreadcrumbList",
+          itemListElement: [
+            { "@type": "ListItem", position: 1, name: "Početna", item: `${publicBaseUrl}/` },
+            {
+              "@type": "ListItem",
+              position: 2,
+              name: "Pijaca hrane",
+              item: `${publicBaseUrl}/categories`,
+            },
+            {
+              "@type": "ListItem",
+              position: 3,
+              name: product.name,
+              item: canonicalUrl,
+            },
+          ],
+        }
+      : undefined;
+
+    const jsonLd =
+      productJsonLd && breadcrumbJsonLd
+        ? [productJsonLd, breadcrumbJsonLd]
+        : productJsonLd;
+
+    const sections: HtmlSection[] | undefined = product
+      ? [
+          {
+            heading: "Povezane stranice",
+            links: [
+              ...(product.seller_id
+                ? [
+                    {
+                      label: "Profil gazdinstva i svi proizvodi prodavca",
+                      href: `${publicBaseUrl}/seller/${encodeURIComponent(product.seller_id)}`,
+                    },
+                  ]
+                : []),
+              {
+                label: "Pijaca domaće hrane — sve kategorije",
+                href: `${publicBaseUrl}/categories`,
+              },
+              {
+                label: "Mapa seoskih gazdinstava u Srbiji",
+                href: `${publicBaseUrl}/sellers-map`,
+              },
+            ],
+          },
+        ]
       : undefined;
 
     const bodyParagraphs: string[] = [];
@@ -236,6 +290,14 @@ export async function handleProductPreview(
       ogType: "product",
       bodyHeading: product ? product.name : "Proizvod nije pronađen",
       bodyParagraphs,
+      breadcrumbs: product
+        ? [
+            { label: "Početna", href: `${publicBaseUrl}/` },
+            { label: "Pijaca hrane", href: `${publicBaseUrl}/categories` },
+            { label: product.name },
+          ]
+        : undefined,
+      sections,
       redirectNote: "Preusmeravanje na proizvod...",
       linkLabel: "klikni ovde",
     });
@@ -264,7 +326,7 @@ export async function handleProductPreview(
         description: FALLBACK_DESCRIPTION,
         previewUrl: request.url,
         canonicalUrl: request.url,
-        imageUrl: `${fallbackBaseUrl}/icons/Icon-512.png`,
+        imageUrl: `${fallbackBaseUrl}/og-banner.jpg`,
         robots: "noindex,nofollow",
         ogType: "product",
         redirectNote: "Preusmeravanje na proizvod...",
@@ -282,7 +344,10 @@ export async function handleProductPreview(
   }
 }
 
-export const onRequestGet: PagesFunction = async (context) => {
+export const onRequestGet = async (context: {
+  request: Request;
+  env?: any;
+}): Promise<Response> => {
   return handleProductPreview(context.request, context.env);
 };
 

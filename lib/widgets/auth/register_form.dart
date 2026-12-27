@@ -3,10 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
-import '../../models/app_error.dart';
 import '../../providers/app_state.dart';
 import '../../utils/email_validator.dart';
-import '../error_dialog.dart';
 import 'google_auth_button.dart';
 
 /// Zajednička forma za registraciju (Google 1-klik registracija + klasična Email registracija).
@@ -175,12 +173,6 @@ class _RegisterFormState extends State<RegisterForm> {
         }
 
         setState(() => _submitError = userFriendly);
-        final error = AppError.from(
-          e,
-          stackTrace: StackTrace.current,
-          userMessage: userFriendly,
-        );
-        await ErrorDialog.show(context, error: error, onRetry: _submit);
       }
     } finally {
       appState.setLoading(false);
@@ -251,12 +243,14 @@ class _RegisterFormState extends State<RegisterForm> {
       );
 
   InputDecoration _fieldDecoration({
+    required BuildContext context,
     required bool isDark,
     required String labelText,
     String? hintText,
     required IconData prefixIcon,
     Widget? suffixIcon,
   }) {
+    final primary = Theme.of(context).colorScheme.primary;
     return InputDecoration(
       labelText: labelText,
       hintText: hintText,
@@ -278,7 +272,7 @@ class _RegisterFormState extends State<RegisterForm> {
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(color: Color(0xFF245938), width: 1.8),
+        borderSide: BorderSide(color: primary, width: 1.8),
       ),
     );
   }
@@ -290,9 +284,10 @@ class _RegisterFormState extends State<RegisterForm> {
     final isAppLoading = context.select((AppState s) => s.isLoading);
     final isEmailTaken = _emailError == 'Ova email adresa je već registrovana.';
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
+    return AutofillGroup(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
         Container(
           margin: const EdgeInsets.only(bottom: 14),
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
@@ -359,7 +354,9 @@ class _RegisterFormState extends State<RegisterForm> {
           enabled: !isAppLoading,
           keyboardType: TextInputType.emailAddress,
           textInputAction: TextInputAction.next,
+          autofillHints: const [AutofillHints.email, AutofillHints.username],
           decoration: _fieldDecoration(
+            context: context,
             isDark: isDark,
             labelText: 'Email *',
             hintText: 'primer@email.com',
@@ -378,11 +375,14 @@ class _RegisterFormState extends State<RegisterForm> {
           enabled: !isAppLoading,
           obscureText: _obscure,
           textInputAction: TextInputAction.next,
+          autofillHints: const [AutofillHints.newPassword],
           decoration: _fieldDecoration(
+            context: context,
             isDark: isDark,
             labelText: 'Lozinka * (min 6)',
             prefixIcon: Icons.lock_outline,
             suffixIcon: IconButton(
+              tooltip: _obscure ? 'Prikaži lozinku' : 'Sakrij lozinku',
               icon: Icon(_obscure ? Icons.visibility : Icons.visibility_off),
               onPressed: () => setState(() => _obscure = !_obscure),
             ),
@@ -394,7 +394,9 @@ class _RegisterFormState extends State<RegisterForm> {
           controller: _nameCtrl,
           enabled: !isAppLoading,
           textInputAction: TextInputAction.next,
+          autofillHints: const [AutofillHints.name],
           decoration: _fieldDecoration(
+            context: context,
             isDark: isDark,
             labelText: 'Ime i prezime (opciono)',
             hintText: 'npr. Petar Petrović',
@@ -409,7 +411,9 @@ class _RegisterFormState extends State<RegisterForm> {
           enabled: !isAppLoading,
           keyboardType: TextInputType.phone,
           textInputAction: TextInputAction.next,
+          autofillHints: const [AutofillHints.telephoneNumber],
           decoration: _fieldDecoration(
+            context: context,
             isDark: isDark,
             labelText: 'Telefon *',
             hintText: 'npr. 064 123 4567',
@@ -436,7 +440,9 @@ class _RegisterFormState extends State<RegisterForm> {
           controller: _cityCtrl,
           enabled: !isAppLoading,
           textInputAction: TextInputAction.done,
+          autofillHints: const [AutofillHints.addressCity],
           decoration: _fieldDecoration(
+            context: context,
             isDark: isDark,
             labelText: 'Grad / Mesto (opciono)',
             hintText: 'npr. Čačak, Valjevo...',
@@ -453,27 +459,31 @@ class _RegisterFormState extends State<RegisterForm> {
               onChanged: (v) => setState(() => _termsAccepted = v ?? false),
             ),
             Expanded(
-              child: Padding(
-                padding: const EdgeInsets.only(top: 12),
-                child: RichText(
-                  text: TextSpan(
-                    style: theme.textTheme.bodyMedium,
-                    children: [
-                      const TextSpan(text: 'Prihvatam '),
-                      TextSpan(
-                        text: 'Uslove korišćenja',
-                        style: TextStyle(
-                          color: theme.colorScheme.primary,
-                          decoration: TextDecoration.underline,
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () => setState(() => _termsAccepted = !_termsAccepted),
+                child: Padding(
+                  padding: const EdgeInsets.only(top: 12, bottom: 4),
+                  child: RichText(
+                    text: TextSpan(
+                      style: theme.textTheme.bodyMedium,
+                      children: [
+                        const TextSpan(text: 'Prihvatam '),
+                        TextSpan(
+                          text: 'Uslove korišćenja',
+                          style: TextStyle(
+                            color: theme.colorScheme.primary,
+                            decoration: TextDecoration.underline,
+                          ),
+                          recognizer: TapGestureRecognizer()
+                            ..onTap = () => context.push('/uslovi-koriscenja'),
                         ),
-                        recognizer: TapGestureRecognizer()
-                          ..onTap = () => context.push('/uslovi-koriscenja'),
-                      ),
-                      const TextSpan(
-                        text:
-                            ' i potvrđujem da su moji podaci tačni i da ću platformu koristiti u skladu sa važećim pravilima i zakonima.',
-                      ),
-                    ],
+                        const TextSpan(
+                          text:
+                              ' i potvrđujem da su moji podaci tačni i da ću platformu koristiti u skladu sa važećim pravilima i zakonima.',
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -489,28 +499,33 @@ class _RegisterFormState extends State<RegisterForm> {
               onChanged: (v) => setState(() => _privacyAccepted = v ?? false),
             ),
             Expanded(
-              child: Padding(
-                padding: const EdgeInsets.only(top: 12),
-                child: RichText(
-                  text: TextSpan(
-                    style: theme.textTheme.bodyMedium,
-                    children: [
-                      const TextSpan(text: 'Prihvatam '),
-                      TextSpan(
-                        text: 'Politiku privatnosti',
-                        style: TextStyle(
-                          color: theme.colorScheme.primary,
-                          decoration: TextDecoration.underline,
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () =>
+                    setState(() => _privacyAccepted = !_privacyAccepted),
+                child: Padding(
+                  padding: const EdgeInsets.only(top: 12, bottom: 4),
+                  child: RichText(
+                    text: TextSpan(
+                      style: theme.textTheme.bodyMedium,
+                      children: [
+                        const TextSpan(text: 'Prihvatam '),
+                        TextSpan(
+                          text: 'Politiku privatnosti',
+                          style: TextStyle(
+                            color: theme.colorScheme.primary,
+                            decoration: TextDecoration.underline,
+                          ),
+                          recognizer: TapGestureRecognizer()
+                            ..onTap =
+                                () => context.push('/politika-privatnosti'),
                         ),
-                        recognizer: TapGestureRecognizer()
-                          ..onTap =
-                              () => context.push('/politika-privatnosti'),
-                      ),
-                      const TextSpan(
-                        text:
-                            ' i saglasan/na sam da se moji podaci obrađuju na način opisan u tom dokumentu.',
-                      ),
-                    ],
+                        const TextSpan(
+                          text:
+                              ' i saglasan/na sam da se moji podaci obrađuju na način opisan u tom dokumentu.',
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -572,11 +587,11 @@ class _RegisterFormState extends State<RegisterForm> {
               ),
               TextButton(
                 onPressed: _goToLogin,
-                child: const Text(
+                child: Text(
                   'Prijavi se',
                   style: TextStyle(
                     fontWeight: FontWeight.w800,
-                    color: Color(0xFF245938),
+                    color: theme.colorScheme.primary,
                   ),
                 ),
               ),
@@ -584,6 +599,7 @@ class _RegisterFormState extends State<RegisterForm> {
           ),
         ),
       ],
+      ),
     );
   }
 }

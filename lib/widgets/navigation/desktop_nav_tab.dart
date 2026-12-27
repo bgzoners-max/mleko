@@ -81,61 +81,77 @@ class _DesktopNavTabState extends State<DesktopNavTab> {
       shadows = const [];
     }
 
-    return MouseRegion(
-      cursor: SystemMouseCursors.click,
-      onEnter: (_) => setState(() => _isHovered = true),
-      onExit: (_) => setState(() => _isHovered = false),
-      child: GestureDetector(
-        onTap: widget.onTap,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 150),
-          padding: EdgeInsets.symmetric(
-            horizontal: isCapsule ? 10 : 9,
-            vertical: isCapsule ? 5.5 : 6,
-          ),
-          decoration: BoxDecoration(
-            color: bgColor,
-            borderRadius: BorderRadius.circular(isCapsule ? 7 : 8),
-            border: border,
-            boxShadow: shadows,
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                widget.icon,
-                size: 17,
-                color: widget.isActive ? activeColor : inactiveColor,
-              ),
-              const SizedBox(width: 6),
-              Text(
-                widget.label,
-                style: TextStyle(
-                  fontWeight: widget.isActive ? FontWeight.w800 : FontWeight.w600,
-                  fontSize: 13,
+    final radius = BorderRadius.circular(isCapsule ? 7 : 8);
+
+    return Semantics(
+      button: true,
+      selected: widget.isActive,
+      label: widget.label,
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: radius,
+        child: InkWell(
+          onTap: widget.onTap,
+          onHover: (hovered) {
+            if (_isHovered != hovered) {
+              setState(() => _isHovered = hovered);
+            }
+          },
+          borderRadius: radius,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 150),
+            padding: EdgeInsets.symmetric(
+              horizontal: isCapsule ? 10 : 9,
+              vertical: isCapsule ? 5.5 : 6,
+            ),
+            decoration: BoxDecoration(
+              color: bgColor,
+              borderRadius: radius,
+              border: border,
+              boxShadow: shadows,
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  widget.icon,
+                  size: 17,
                   color: widget.isActive ? activeColor : inactiveColor,
                 ),
-              ),
-              if (widget.badge != null) ...[
-                const SizedBox(width: 5),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
-                  decoration: BoxDecoration(
-                    color: isDark ? AmazonColors.darkAmberCta : AmazonColors.amber,
-                    borderRadius: BorderRadius.circular(4),
-                  ),
-                  child: Text(
-                    widget.badge!,
-                    style: const TextStyle(
-                      color: AmazonColors.darkNavy,
-                      fontSize: 9,
-                      fontWeight: FontWeight.w900,
-                      letterSpacing: 0.5,
-                    ),
+                const SizedBox(width: 6),
+                Text(
+                  widget.label,
+                  style: TextStyle(
+                    fontWeight:
+                        widget.isActive ? FontWeight.w800 : FontWeight.w600,
+                    fontSize: 13,
+                    color: widget.isActive ? activeColor : inactiveColor,
                   ),
                 ),
+                if (widget.badge != null) ...[
+                  const SizedBox(width: 5),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 5, vertical: 1.5),
+                    decoration: BoxDecoration(
+                      color: isDark
+                          ? AmazonColors.darkAmberCta
+                          : AmazonColors.amber,
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                    child: Text(
+                      widget.badge!,
+                      style: const TextStyle(
+                        color: AmazonColors.darkNavy,
+                        fontSize: 9,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: 0.5,
+                      ),
+                    ),
+                  ),
+                ],
               ],
-            ],
+            ),
           ),
         ),
       ),

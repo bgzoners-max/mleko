@@ -40,7 +40,7 @@ class SellerOrderCard extends StatelessWidget {
     onRefresh();
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Status: ${status.dbValue}.')),
+        SnackBar(content: Text('Status porudžbine: ${status.displayName}.')),
       );
     }
   }
@@ -111,32 +111,16 @@ class SellerOrderCard extends StatelessWidget {
     }
   }
 
-  String _statusHint(OrderStatus status) {
-    return switch (status) {
-      OrderStatus.sent =>
-        'Porudžbina je poslata – na vama je da je prihvatite ili odbijete.',
-      OrderStatus.accepted =>
-        'Prihvatili ste porudžbinu – pošaljite je kupcu kada bude spremna.',
-      OrderStatus.shipped =>
-        'Označili ste porudžbinu kao poslatu – čeka se potvrda kupca.',
-      OrderStatus.delivered =>
-        'Kupac je potvrdio prijem – možete ostaviti recenziju kupca.',
-      OrderStatus.rejected => 'Odbili ste ovu porudžbinu.',
-      OrderStatus.cancelledBySeller => 'Otkazali ste ovu porudžbinu.',
-      OrderStatus.archived => 'Porudžbina je u arhivi.',
-    };
-  }
-
   String _cardHint(OrderStatus status) {
     return switch (status) {
       OrderStatus.sent =>
-        'Ovo je nova porudžbina. Prihvatite je ili je odbijte.',
+        'Nova porudžbina – na vama je da je prihvatite ili odbijete.',
       OrderStatus.accepted =>
         'Porudžbina je potvrđena. Kada bude spremna, označite je kao poslatu.',
       OrderStatus.shipped =>
-        'Porudžbina je na putu. Kupac će je potvrditi po prijemu.',
+        'Porudžbina je poslata kupcu – čeka se potvrda prijema.',
       OrderStatus.delivered =>
-        'Porudžbina je isporučena. Možete ostaviti recenziju kupca.',
+        'Kupac je potvrdio prijem – možete ostaviti recenziju kupca.',
       OrderStatus.rejected => 'Odbili ste ovu porudžbinu.',
       OrderStatus.cancelledBySeller => 'Otkazali ste ovu porudžbinu.',
       OrderStatus.archived => 'Porudžbina je u arhivi.',
@@ -190,8 +174,6 @@ class SellerOrderCard extends StatelessWidget {
             ),
             const SizedBox(height: 10),
             OrderStatusTimeline(status: o.status),
-            const SizedBox(height: 8),
-            _SellerHintRow(text: _statusHint(o.status)),
             const SizedBox(height: 8),
             _SellerHintBox(text: _cardHint(o.status)),
             SellerOrderItemsSection(orderId: o.id),
@@ -268,27 +250,6 @@ class SellerOrderCard extends StatelessWidget {
           ],
         ),
       ),
-    );
-  }
-}
-
-class _SellerHintRow extends StatelessWidget {
-  final String text;
-  const _SellerHintRow({required this.text});
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Icon(Icons.info_outline, size: 16, color: Colors.grey.shade600),
-        const SizedBox(width: 6),
-        Expanded(
-          child: Text(
-            text,
-            style: TextStyle(fontSize: 12, color: Colors.grey.shade700),
-          ),
-        ),
-      ],
     );
   }
 }
@@ -370,7 +331,7 @@ class SellerOrderDeliveredBadge extends StatelessWidget {
               status == OrderStatus.delivered
                   ? 'Isporučeno'
                   : status == OrderStatus.shipped
-                      ? 'Poslato kupcu - ceka potvrdu kupca'
+                      ? 'Poslato kupcu – čeka potvrdu kupca'
                       : 'Potvrđeno',
               style: TextStyle(
                 fontWeight: FontWeight.w600,

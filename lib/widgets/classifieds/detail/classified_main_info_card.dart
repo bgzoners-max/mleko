@@ -311,6 +311,44 @@ class ClassifiedMainInfoCard extends StatelessWidget {
       );
     }
 
+    if (!ad.isAvailable) {
+      final statusMessage = ad.isSold
+          ? 'Ovaj oglas je označen kao prodat.'
+          : ad.isRejected
+              ? 'Ovaj oglas je uklonjen nakon moderacije.'
+              : 'Ovaj oglas više nije aktivan.';
+      return Container(
+        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 14),
+        decoration: BoxDecoration(
+          color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.55),
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: borderColor),
+        ),
+        child: Row(
+          children: [
+            Icon(
+              ad.isSold
+                  ? Icons.sell_outlined
+                  : Icons.info_outline_rounded,
+              size: 18,
+              color: colorScheme.onSurfaceVariant,
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                statusMessage,
+                style: TextStyle(
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w600,
+                  color: colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [

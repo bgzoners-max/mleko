@@ -26,7 +26,8 @@ class SellerChatButton extends StatelessWidget {
   Future<void> _openChat(BuildContext context) async {
     final user = context.read<AppState>().user;
     if (user == null || user.isGuest) {
-      unawaited(context.push('/login'));
+      final returnTo = Uri.encodeComponent('/product/$productId');
+      unawaited(context.push('/login?returnTo=$returnTo'));
       return;
     }
     if (user.id == sellerId) {

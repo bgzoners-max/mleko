@@ -56,7 +56,15 @@ class _SellerProfileHeaderState extends State<SellerProfileHeader> {
 
   Future<void> _checkFollowing() async {
     final user = context.read<AppState>().user;
-    if (user == null || user.isGuest) return;
+    if (user == null || user.isGuest) {
+      if (mounted) {
+        setState(() {
+          _isFollowing = false;
+          _checked = true;
+        });
+      }
+      return;
+    }
     final following =
         await _favSellersService.isFollowing(user.id, widget.seller.id);
     if (mounted) {
@@ -70,7 +78,8 @@ class _SellerProfileHeaderState extends State<SellerProfileHeader> {
   Future<void> _toggleFollow() async {
     final user = context.read<AppState>().user;
     if (user == null || user.isGuest) {
-      context.go('/login');
+      final returnTo = Uri.encodeComponent('/seller/${widget.seller.id}');
+      context.go('/login?returnTo=$returnTo');
       return;
     }
     setState(() => _loading = true);

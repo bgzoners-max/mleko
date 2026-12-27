@@ -97,12 +97,24 @@ class SyncManager extends ChangeNotifier {
     }
   }
 
-  /// Sinhronizuj sve pending porudžbine sa serverom koristeći Future mutex lanac
-  Future<void> syncPendingOrders() {
-    if (_isDisposed || _connectivity.isOffline) {
-      LoggerService.debug(
-          'Sync skipped: connectivity is offline');
-      return Future.value();
+  /// Sinhronizuj sve pending porudžbine sa serverom koristeći Future mutex lanac.
+  ///
+  /// Kada je [forceReachabilityCheck] true (npr. ručni klik na „Pošalji sada“),
+  /// pre preskakanja pokreće aktivnu proveru konekcije da razbije offline deadlock.
+  Future<void> syncPendingOrders({bool forceReachabilityCheck = false}) async {
+    if (_isDisposed) return;
+
+    if (_connectivity.isOffline) {
+      if (!forceReachabilityCheck) {
+        LoggerService.debug('Sync skipped: connectivity is offline');
+        return;
+      }
+      final reachable = await _connectivity.checkReachability();
+      if (_isDisposed || !reachable) {
+        LoggerService.debug(
+            'Sync skipped: forced reachability check still offline');
+        return;
+      }
     }
 
     final task = _syncChain.then((_) => _executeSync());

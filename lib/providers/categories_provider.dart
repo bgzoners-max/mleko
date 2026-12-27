@@ -12,6 +12,8 @@ class CategoriesProvider extends ChangeNotifier {
 
   List<Category>? _categories;
   List<CategoryGroup>? _groups;
+  List<Category> _topCategories = const [];
+  List<String> _categoryNames = const [];
   bool _loading = false;
   bool _loaded = false;
   bool _isDisposed = false;
@@ -26,17 +28,26 @@ class CategoriesProvider extends ChangeNotifier {
   bool get isLoaded => _loaded;
   AppError? get error => _error;
 
-  /// Lista imena kategorija (za chips, filtere) – fallback na praznu listu
-  List<String> get categoryNames {
-    if (_categories == null || _categories!.isEmpty) return [];
-    return List<String>.from(_categories!.map((c) => c.name));
-  }
+  /// Lista imena kategorija (za chips, filtere) – keširana bez alokacije po pozivu.
+  List<String> get categoryNames => _categoryNames;
 
-  /// Top-level kategorije (parent_id == null)
+  /// Top-level kategorije (parent_id == null) – keširane pri učitavanju.
   /// Note: Already sorted from SQL, no need to sort again
-  List<Category> get topCategories {
-    if (_categories == null) return [];
-    return _categories!.where((c) => c.parentId == null).toList();
+  List<Category> get topCategories => _topCategories;
+
+  void _rebuildDerivedCaches() {
+    final list = _categories;
+    if (list == null || list.isEmpty) {
+      _topCategories = const [];
+      _categoryNames = const [];
+      return;
+    }
+    _topCategories = List<Category>.unmodifiable(
+      list.where((c) => c.parentId == null),
+    );
+    _categoryNames = List<String>.unmodifiable(
+      list.map((c) => c.name),
+    );
   }
 
   /// Sekcije za All Categories screen – uredjen prikaz po grupama
@@ -96,6 +107,7 @@ class CategoriesProvider extends ChangeNotifier {
         if (_isDisposed || generation != _loadGeneration) return;
         _groups = _buildGroups(list);
         _categories = list;
+        _rebuildDerivedCaches();
         _loaded = true;
       } catch (e, st) {
         if (_isDisposed || generation != _loadGeneration) return;
@@ -182,6 +194,7 @@ class CategoriesProvider extends ChangeNotifier {
     _loaded = false;
     _categories = null;
     _groups = null;
+    _rebuildDerivedCaches();
     await load();
   }
 
@@ -225,6 +238,7 @@ class CategoriesProvider extends ChangeNotifier {
   void setCategoriesForTesting(List<Category> list) {
     _categories = list;
     _groups = _buildGroups(list);
+    _rebuildDerivedCaches();
     _loaded = true;
     _loading = false;
     notifyListeners();

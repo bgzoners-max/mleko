@@ -86,7 +86,7 @@ class _ChatScreenState extends State<ChatScreen> {
   List<String> _sellerCustomReplies = const [];
   SellerResponseStats? _sellerStats;
 
-  int _lastMarkedReadCount = 0;
+  String? _lastMarkedUnreadMessageId;
   String? _currentUserId;
 
   @override
@@ -507,9 +507,22 @@ class _ChatScreenState extends State<ChatScreen> {
                         final recent = snap.data ?? [];
                         final messages = [..._olderMessages, ...recent];
 
-                        if (messages.length != _lastMarkedReadCount) {
-                          _lastMarkedReadCount = messages.length;
+                        // Pozovi markAsRead samo kada zaista postoji nepročitana dolazna poruka,
+                        // umesto na svaku sopstvenu poslatu poruku ili identičan snapshot.
+                        MessageModel? latestUnreadIncoming;
+                        for (var i = messages.length - 1; i >= 0; i--) {
+                          final m = messages[i];
+                          if (m.senderId != user.id && m.readAt == null) {
+                            latestUnreadIncoming = m;
+                            break;
+                          }
+                        }
+                        if (latestUnreadIncoming != null &&
+                            latestUnreadIncoming.id !=
+                                _lastMarkedUnreadMessageId) {
+                          _lastMarkedUnreadMessageId = latestUnreadIncoming.id;
                           WidgetsBinding.instance.addPostFrameCallback((_) {
+                            if (!mounted) return;
                             _chatService.markAsRead(
                                 widget.conversationId, user.id);
                           });

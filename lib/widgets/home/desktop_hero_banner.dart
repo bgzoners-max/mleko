@@ -352,12 +352,16 @@ class DesktopHeroBanner extends StatelessWidget {
   // --- Brzi Tagovi / Popularne Pretrage ---
   Widget _buildQuickTags(BuildContext context) {
     final tags = [
-      {'emoji': '🧀', 'label': 'Sir & Kajmak'},
-      {'emoji': '🍯', 'label': 'Domaći med'},
-      {'emoji': '🥩', 'label': 'Suvo meso & pršut'},
-      {'emoji': '🫙', 'label': 'Zimnica & Ajvar'},
-      {'emoji': '🍎', 'label': 'Domaće voće'},
-      {'emoji': '🚜', 'label': 'Traktori & delovi'},
+      {'emoji': '🧀', 'label': 'Sir & Kajmak', 'category': 'Sir i kačkavalj'},
+      {'emoji': '🍯', 'label': 'Domaći med', 'category': 'Med'},
+      {
+        'emoji': '🥩',
+        'label': 'Suvo meso & pršut',
+        'category': 'Ostalo meso i mesni proizvodi',
+      },
+      {'emoji': '🫙', 'label': 'Zimnica & Ajvar', 'category': 'Ajvar i ljutenica'},
+      {'emoji': '🍎', 'label': 'Domaće voće', 'category': 'Sveže voće'},
+      {'emoji': '🚜', 'label': 'Traktori & delovi', 'category': 'classifieds:poljoprivreda'},
     ];
 
     return Wrap(
@@ -376,18 +380,23 @@ class DesktopHeroBanner extends StatelessWidget {
         ...tags.map((t) {
           final label = t['label']!;
           final emoji = t['emoji']!;
+          final category = t['category']!;
 
           return InkWell(
             onTap: () {
               if (onSearchTag != null) {
-                onSearchTag!(label);
+                onSearchTag!(category);
               } else {
-                if (label.contains('Traktori')) {
-                  context.read<AppSettingsProvider>().setMarketMode(MarketMode.classifieds);
-                  context.read<ClassifiedsProvider>().search(label);
-                  context.go('/classifieds');
+                if (category.startsWith('classifieds:')) {
+                  final slug = category.substring('classifieds:'.length);
+                  context
+                      .read<AppSettingsProvider>()
+                      .setMarketMode(MarketMode.classifieds);
+                  context.go('/classifieds?category=$slug');
                 } else {
-                  context.push('/search?q=${Uri.encodeComponent(label)}');
+                  context.push(
+                    '/search?category=${Uri.encodeComponent(category)}',
+                  );
                 }
               }
             },

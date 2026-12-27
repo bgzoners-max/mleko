@@ -501,14 +501,17 @@ class _CheckoutMultiFormState extends State<CheckoutMultiForm> {
 
     if (result.isSuccess) {
       unawaited(AppHaptics.success());
-      if (!isOnline && mounted) {
+      if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
+          SnackBar(
             content: Text(
-              'Porudžbina je sačuvana offline. Biće poslata čim se uspostavi internet veza.',
+              isOnline
+                  ? 'Porudžbina je poslata domaćinstvu ${widget.sellerName}. Plaćanje je direktno pri isporuci.'
+                  : 'Porudžbina je sačuvana offline. Biće poslata čim se uspostavi internet veza.',
             ),
-            backgroundColor: AmazonColors.amberHover,
-            duration: Duration(seconds: 4),
+            backgroundColor:
+                isOnline ? AmazonColors.green : AmazonColors.amberHover,
+            duration: const Duration(seconds: 5),
           ),
         );
       }

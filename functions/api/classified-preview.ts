@@ -1,16 +1,16 @@
-import { createClient } from "@supabase/supabase-js";
 import {
   buildHtml,
   isBot,
   normalizeBaseUrl,
   normalizeImageUrl,
   resolvePublicBaseUrl,
+  type HtmlSection,
 } from "./_shared/preview-utils.js";
-
-declare const process: any;
+import { createAnonSupabaseClient } from "./_shared/directory-ssr.js";
 
 type ClassifiedRow = {
   id: string;
+  user_id?: string | null;
   title: string;
   description: string | null;
   price: number | null;
@@ -114,18 +114,11 @@ export async function handleClassifiedPreview(
       });
     }
 
-    const fallbackImageUrl = `${publicBaseUrl}/icons/Icon-512.png`;
+    const fallbackImageUrl = `${publicBaseUrl}/og-banner.jpg`;
 
-    const supabaseUrl =
-      env?.SUPABASE_URL ||
-      (typeof process !== "undefined" ? process.env?.SUPABASE_URL : undefined);
-    const supabaseAnonKey =
-      env?.SUPABASE_ANON_KEY ||
-      (typeof process !== "undefined"
-        ? process.env?.SUPABASE_ANON_KEY
-        : undefined);
+    const supabase = createAnonSupabaseClient(env);
 
-    if (!supabaseUrl || !supabaseAnonKey) {
+    if (!supabase) {
       const html = buildHtml({
         title: FALLBACK_TITLE,
         description: FALLBACK_DESCRIPTION,
@@ -150,19 +143,19 @@ export async function handleClassifiedPreview(
       });
     }
 
-    const supabase = createClient(supabaseUrl, supabaseAnonKey, {
-      auth: { autoRefreshToken: false, persistSession: false },
-    });
-
     const { data, error } = await supabase
       .from("public_classified_ads")
       .select(
-        "id, title, description, price, currency, price_type, city, condition, status, images, category_id, classified_categories:category_id(name)",
+        "id, user_id, title, description, price, currency, price_type, city, condition, status, images, category_id, classified_categories:category_id(name)",
       )
       .eq("id", adId)
       .maybeSingle();
 
-    const rawAd = error ? null : (data as unknown as ClassifiedRow | null);
+    if (error) {
+      throw error;
+    }
+
+    const rawAd = data as unknown as ClassifiedRow | null;
     const ad =
       rawAd && (!rawAd.status || rawAd.status === "active" || rawAd.status === "sold")
         ? rawAd
@@ -191,7 +184,18 @@ export async function handleClassifiedPreview(
 
     const categoryName = extractCategoryName(ad);
 
-    const jsonLd = ad
+    // Za "Cena na upit" (price_type === "call") ne šaljemo lažan `"price": 0` u JSON-LD.
+    const offerPrice: number | undefined = !ad
+      ? undefined
+      : ad.price_type === "free"
+        ? 0
+        : ad.price_type === "call"
+          ? undefined
+          : ad.price != null && ad.price > 0
+            ? ad.price
+            : undefined;
+
+    const adJsonLd = ad
       ? {
           "@context": "https://schema.org",
           "@type": "Product",
@@ -208,7 +212,7 @@ export async function handleClassifiedPreview(
           offers: {
             "@type": "Offer",
             priceCurrency: ad.currency || "RSD",
-            price: ad.price != null ? ad.price : 0,
+            ...(offerPrice !== undefined ? { price: offerPrice } : {}),
             availability,
             itemCondition:
               ad.condition === "new"
@@ -219,9 +223,65 @@ export async function handleClassifiedPreview(
             seller: {
               "@type": "Person",
               name: ad.city ? `Oglašivač (${ad.city})` : "Domaći Market oglašivač",
+              ...(ad.user_id
+                ? {
+                    url: `${publicBaseUrl}/seller/${encodeURIComponent(ad.user_id)}`,
+                  }
+                : {}),
             },
           },
         }
+      : undefined;
+
+    const breadcrumbJsonLd = ad
+      ? {
+          "@context": "https://schema.org",
+          "@type": "BreadcrumbList",
+          itemListElement: [
+            { "@type": "ListItem", position: 1, name: "Početna", item: `${publicBaseUrl}/` },
+            {
+              "@type": "ListItem",
+              position: 2,
+              name: "Mali oglasi",
+              item: `${publicBaseUrl}/classifieds`,
+            },
+            {
+              "@type": "ListItem",
+              position: 3,
+              name: ad.title,
+              item: canonicalUrl,
+            },
+          ],
+        }
+      : undefined;
+
+    const jsonLd =
+      adJsonLd && breadcrumbJsonLd ? [adJsonLd, breadcrumbJsonLd] : adJsonLd;
+
+    const sections: HtmlSection[] | undefined = ad
+      ? [
+          {
+            heading: "Povezane stranice",
+            links: [
+              ...(ad.user_id
+                ? [
+                    {
+                      label: "Profil oglašivača i ostali oglasi",
+                      href: `${publicBaseUrl}/seller/${encodeURIComponent(ad.user_id)}`,
+                    },
+                  ]
+                : []),
+              {
+                label: "Svi besplatni mali oglasi",
+                href: `${publicBaseUrl}/classifieds`,
+              },
+              {
+                label: "Pijaca domaće hrane",
+                href: `${publicBaseUrl}/categories`,
+              },
+            ],
+          },
+        ]
       : undefined;
 
     const bodyParagraphs: string[] = [];
@@ -258,6 +318,14 @@ export async function handleClassifiedPreview(
       ogSiteName: "Domaći Market — Mali Oglasi",
       bodyHeading: ad ? ad.title : "Oglas nije pronađen",
       bodyParagraphs,
+      breadcrumbs: ad
+        ? [
+            { label: "Početna", href: `${publicBaseUrl}/` },
+            { label: "Mali oglasi", href: `${publicBaseUrl}/classifieds` },
+            { label: ad.title },
+          ]
+        : undefined,
+      sections,
       redirectNote: "Preusmeravanje na oglas...",
       linkLabel: "kliknite ovde za pregled oglasa",
     });
@@ -286,7 +354,7 @@ export async function handleClassifiedPreview(
         description: FALLBACK_DESCRIPTION,
         previewUrl: request.url,
         canonicalUrl: request.url,
-        imageUrl: `${fallbackBaseUrl}/icons/Icon-512.png`,
+        imageUrl: `${fallbackBaseUrl}/og-banner.jpg`,
         robots: "noindex,nofollow",
         ogType: "website",
         ogSiteName: "Domaći Market — Mali Oglasi",
@@ -306,7 +374,10 @@ export async function handleClassifiedPreview(
   }
 }
 
-export const onRequestGet: PagesFunction = async (context) => {
+export const onRequestGet = async (context: {
+  request: Request;
+  env?: any;
+}): Promise<Response> => {
   return handleClassifiedPreview(context.request, context.env);
 };
 

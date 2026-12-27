@@ -151,12 +151,12 @@
             })
           );
         }
+        // Očisti stare SW registracije i Flutter keševe tiho u pozadini bez
+        // forsiranog duplog reload-a stranice pri prvoj poseti novog build-a.
         Promise.all(cleanupTasks).then(function () {
           safeSetItem('dm_build_hash', currentBuild);
-          window.location.reload();
         }).catch(function () {
           safeSetItem('dm_build_hash', currentBuild);
-          window.location.reload();
         });
       } else if (currentBuild && currentBuild.indexOf('__') === -1 && !lastBuild) {
         safeSetItem('dm_build_hash', currentBuild);

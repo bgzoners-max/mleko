@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import '../../models/user_model.dart';
 import '../../services/services.dart';
+import '../app_network_image.dart';
 import '../skeleton.dart';
 
 /// Sekcija „Prodavci u tvom okruženju“ – prikazuje prodavce u izabranom regionu.
@@ -110,20 +111,19 @@ class _SellersNearYouSectionState extends State<SellersNearYouSection> {
                         child: ListTile(
                           contentPadding: const EdgeInsets.symmetric(
                               horizontal: 12, vertical: 4),
-                          leading: CircleAvatar(
-                            backgroundColor: Colors.grey.shade300,
-                            backgroundImage: avatarUrl != null &&
-                                    avatarUrl.isNotEmpty
-                                ? NetworkImage(avatarUrl)
-                                : null,
-                            onBackgroundImageError: avatarUrl != null &&
-                                    avatarUrl.isNotEmpty
-                                ? (_, __) {}
-                                : null,
-                            child: avatarUrl == null || avatarUrl.isEmpty
-                                ? Icon(Icons.store, color: Colors.grey.shade700)
-                                : null,
-                          ),
+                          leading: avatarUrl != null && avatarUrl.isNotEmpty
+                              ? ClipOval(
+                                  child: AppNetworkImage.profileSmall(
+                                    imageUrl: avatarUrl,
+                                    width: 40,
+                                    height: 40,
+                                  ),
+                                )
+                              : CircleAvatar(
+                                  backgroundColor: Colors.grey.shade300,
+                                  child: Icon(Icons.store,
+                                      color: Colors.grey.shade700),
+                                ),
                           title: Text(name,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,

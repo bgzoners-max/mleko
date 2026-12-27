@@ -5,12 +5,14 @@ import '../../core/design_system.dart';
 class DesktopHeaderSearch extends StatefulWidget {
   final bool isDark;
   final String? selectedRegion;
+  final bool isClassifiedsMode;
   final ValueChanged<String> onSearchSubmitted;
 
   const DesktopHeaderSearch({
     super.key,
     required this.isDark,
     this.selectedRegion,
+    this.isClassifiedsMode = false,
     required this.onSearchSubmitted,
   });
 
@@ -95,7 +97,9 @@ class _DesktopHeaderSearchState extends State<DesktopHeaderSearch> {
                   color: isDark ? Colors.white : AmazonColors.darkNavy,
                 ),
                 decoration: InputDecoration(
-                  hintText: 'Pretražite domaću hranu, sireve, med, voće, traktore, oglase...',
+                  hintText: widget.isClassifiedsMode
+                      ? 'Pretražite male oglase, traktore, alate, tehniku...'
+                      : 'Pretražite domaću hranu, sireve, med, voće, meso...',
                   hintStyle: TextStyle(
                     fontSize: 12.5,
                     fontWeight: FontWeight.normal,

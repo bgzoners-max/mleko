@@ -252,10 +252,9 @@ class _SellerProductGridState extends State<SellerProductGrid> {
                       final p = filteredList[i];
                       final canAddToOrder = () {
                         final u = ctx.read<AppState>().user;
-                        return u != null &&
-                            !u.isGuest &&
-                            u.id != widget.sellerId &&
-                            p.isAvailable;
+                        final isOwn =
+                            u != null && !u.isGuest && u.id == widget.sellerId;
+                        return !isOwn && p.isAvailable;
                       }();
                       return Selector<FavoritesProvider, bool>(
                         selector: (_, fav) => fav.isFavorite(p.id),

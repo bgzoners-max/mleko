@@ -8,9 +8,20 @@ import 'logger_service.dart';
 /// Prati internet konekciju - proverava status interfejsa, stvarnu dostupnost (reachability)
 /// i reaguje na autoritativne operativne mrežne greške.
 class ConnectivityService extends ChangeNotifier {
+  static const List<Duration> defaultRecoveryBackoff = [
+    Duration(seconds: 10),
+    Duration(seconds: 20),
+    Duration(seconds: 40),
+    Duration(seconds: 60),
+  ];
+
   final Connectivity _connectivity;
   final Future<bool> Function()? _customReachabilityChecker;
+  final bool _enableOfflineRecoveryProbe;
+  final List<Duration> _recoveryBackoff;
   StreamSubscription<List<ConnectivityResult>>? _subscription;
+  Timer? _recoveryTimer;
+  int _recoveryAttempt = 0;
 
   bool _isOnline;
   bool _isCheckingReachability = false;
@@ -29,8 +40,14 @@ class ConnectivityService extends ChangeNotifier {
     Connectivity? connectivity,
     Future<bool> Function()? reachabilityChecker,
     bool initialOnline = false,
+    bool enableOfflineRecoveryProbe = true,
+    List<Duration>? recoveryBackoff,
   })  : _connectivity = connectivity ?? Connectivity(),
         _customReachabilityChecker = reachabilityChecker,
+        _enableOfflineRecoveryProbe = enableOfflineRecoveryProbe,
+        _recoveryBackoff = (recoveryBackoff != null && recoveryBackoff.isNotEmpty)
+            ? recoveryBackoff
+            : defaultRecoveryBackoff,
         _isOnline = initialOnline {
     _initConnectivity();
   }
@@ -71,6 +88,7 @@ class ConnectivityService extends ChangeNotifier {
 
   /// Proverava stvarnu dostupnost interneta (ping/DNS ili navigator.onLine na webu).
   Future<bool> checkReachability() async {
+    if (_isDisposed) return false;
     if (_isCheckingReachability) return _isOnline;
     _isCheckingReachability = true;
 
@@ -92,10 +110,15 @@ class ConnectivityService extends ChangeNotifier {
         }
       }
 
+      if (_isDisposed) return false;
+
       _setOnlineState(
         reachable,
         reason: reachable ? 'Reachability check passed' : 'Reachability check failed',
       );
+      if (!reachable && !_isOnline) {
+        _scheduleRecoveryProbe();
+      }
       return reachable;
     } finally {
       _isCheckingReachability = false;
@@ -118,6 +141,7 @@ class ConnectivityService extends ChangeNotifier {
 
   void _setOnlineState(bool newState, {String? reason}) {
     if (_isDisposed) return;
+    final wasOnline = _isOnline;
     if (_isOnline != newState) {
       _isOnline = newState;
       LoggerService.info(
@@ -126,6 +150,34 @@ class ConnectivityService extends ChangeNotifier {
       );
       _safeNotifyListeners();
     }
+    if (newState) {
+      _cancelRecoveryProbe();
+    } else if (wasOnline) {
+      // Prelazak online -> offline: zakaži bounded exponential-backoff proveru oporavka
+      // kako reportNetworkFailure na stabilnom WiFi-u ne bi zaključao SyncManager zauvek.
+      _scheduleRecoveryProbe();
+    }
+  }
+
+  void _scheduleRecoveryProbe() {
+    if (!_enableOfflineRecoveryProbe || _isDisposed || _isOnline) return;
+    if (_recoveryTimer != null && _recoveryTimer!.isActive) return;
+
+    final idx = _recoveryAttempt.clamp(0, _recoveryBackoff.length - 1);
+    final delay = _recoveryBackoff[idx];
+    _recoveryAttempt++;
+
+    _recoveryTimer = Timer(delay, () async {
+      _recoveryTimer = null;
+      if (_isDisposed || _isOnline) return;
+      await checkReachability();
+    });
+  }
+
+  void _cancelRecoveryProbe() {
+    _recoveryTimer?.cancel();
+    _recoveryTimer = null;
+    _recoveryAttempt = 0;
   }
 
   static bool _isNetworkException(dynamic error) {
@@ -145,6 +197,7 @@ class ConnectivityService extends ChangeNotifier {
   @override
   void dispose() {
     _isDisposed = true;
+    _cancelRecoveryProbe();
     _subscription?.cancel();
     _subscription = null;
     super.dispose();

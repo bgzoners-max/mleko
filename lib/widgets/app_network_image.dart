@@ -205,6 +205,8 @@ class _AppNetworkImageState extends State<AppNetworkImage> {
         width: widget.width,
         height: widget.height,
         fit: widget.fit,
+        cacheWidth: widget.memCacheWidth,
+        cacheHeight: widget.memCacheHeight,
         frameBuilder: (context, child, frame, wasSynchronouslyLoaded) {
           if (wasSynchronouslyLoaded || frame != null) {
             return child;

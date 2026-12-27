@@ -8,11 +8,16 @@ import '../../core/design_system.dart';
 class MobileHeroStrip extends StatelessWidget {
   const MobileHeroStrip({super.key});
 
-  static const List<({String emoji, String label})> _quickTags = [
-    (emoji: '🧀', label: 'Sir & Kajmak'),
-    (emoji: '🍯', label: 'Med'),
-    (emoji: '🥩', label: 'Suvo meso'),
-    (emoji: '🫙', label: 'Zimnica'),
+  static const List<({String emoji, String label, String category})>
+      _quickTags = [
+    (emoji: '🧀', label: 'Sir & Kajmak', category: 'Sir i kačkavalj'),
+    (emoji: '🍯', label: 'Med', category: 'Med'),
+    (
+      emoji: '🥩',
+      label: 'Suvo meso',
+      category: 'Ostalo meso i mesni proizvodi',
+    ),
+    (emoji: '🫙', label: 'Zimnica', category: 'Ajvar i ljutenica'),
   ];
 
   @override
@@ -125,8 +130,9 @@ class MobileHeroStrip extends StatelessWidget {
                   padding: const EdgeInsets.only(right: 6),
                   child: InkWell(
                     borderRadius: BorderRadius.circular(14),
-                    onTap: () => context
-                        .push('/search?q=${Uri.encodeComponent(tag.label)}'),
+                    onTap: () => context.push(
+                      '/search?category=${Uri.encodeComponent(tag.category)}',
+                    ),
                     child: Container(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 9,

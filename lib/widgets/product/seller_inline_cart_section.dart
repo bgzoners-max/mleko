@@ -39,7 +39,7 @@ class _SellerInlineCartSectionState extends State<SellerInlineCartSection> {
   Widget build(BuildContext context) {
     final sellerId = widget.sellerId;
     final user = context.select((AppState s) => s.user);
-    if (user == null || user.isGuest || user.id == sellerId) {
+    if (user != null && !user.isGuest && user.id == sellerId) {
       return const SizedBox.shrink();
     }
 

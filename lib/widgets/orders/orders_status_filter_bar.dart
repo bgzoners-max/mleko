@@ -73,9 +73,19 @@ class OrderStatusFilterChips extends StatelessWidget {
           onSelected: (_) => onStatusChipChanged(3),
         ),
         FilterChip(
+          label: const Text('Isporučene'),
+          selected: statusChipIndex == 5,
+          onSelected: (_) => onStatusChipChanged(5),
+        ),
+        FilterChip(
           label: const Text('Odbijene'),
           selected: statusChipIndex == 4,
           onSelected: (_) => onStatusChipChanged(4),
+        ),
+        FilterChip(
+          label: const Text('Otkazane'),
+          selected: statusChipIndex == 6,
+          onSelected: (_) => onStatusChipChanged(6),
         ),
       ],
     );

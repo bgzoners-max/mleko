@@ -9,6 +9,7 @@ import '../../services/orders/order_services.dart';
 import '../../widgets/app_back_button.dart';
 import '../../widgets/app_empty_state.dart';
 import '../../widgets/app_error_retry.dart';
+import '../../widgets/orders/orders_status_filter_bar.dart';
 import '../../widgets/seller/seller_order_card.dart';
 import '../../widgets/skeleton.dart';
 
@@ -33,9 +34,21 @@ class _SellerOrdersScreenState extends State<SellerOrdersScreen> {
   bool _loadingMore = false;
 
   int _segmentIndex = 0;
-  String get _statusFilter => _segmentIndex == 0
-      ? OrdersService.statusFilterActiveNonArchived
-      : 'archived';
+  int _statusChipIndex = 0;
+
+  String get _statusFilter {
+    if (_segmentIndex == 1) return 'archived';
+    return switch (_statusChipIndex) {
+      1 => 'sent',
+      2 => 'accepted',
+      3 => 'shipped',
+      4 => 'rejected',
+      5 => 'delivered',
+      6 => 'cancelled_by_seller',
+      _ => OrdersService.statusFilterActiveNonArchived,
+    };
+  }
+
   bool get _isArchive => _segmentIndex == 1;
 
   @override
@@ -138,9 +151,24 @@ class _SellerOrdersScreenState extends State<SellerOrdersScreen> {
                   selected: {_segmentIndex},
                   onSelectionChanged: (s) => setState(() {
                     _segmentIndex = s.first;
+                    _statusChipIndex = 0;
                     _streamKey = null;
                   }),
                 ),
+                if (_segmentIndex == 0)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                    child: SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: OrderStatusFilterChips(
+                        statusChipIndex: _statusChipIndex,
+                        onStatusChipChanged: (idx) => setState(() {
+                          _statusChipIndex = idx;
+                          _streamKey = null;
+                        }),
+                      ),
+                    ),
+                  ),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
                   child: Container(

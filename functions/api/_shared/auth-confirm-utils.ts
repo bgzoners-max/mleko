@@ -38,7 +38,7 @@ export function buildAuthConfirmRedirectUrl(
 ): string {
   const cleanNext = sanitizeNextPath(next);
   if (!session) {
-    return `${publicBaseUrl}/#${cleanNext}`;
+    return `${publicBaseUrl}${cleanNext}`;
   }
   const params = new URLSearchParams({
     access_token: session.access_token,
@@ -47,9 +47,9 @@ export function buildAuthConfirmRedirectUrl(
     token_type: "bearer",
     type,
   });
-  // Jedan '#' za GoRouter hash strategiju + '?verified=1&...' kako bi gotrue
-  // getSessionFromUrl uredno parsirao tokene u fragmentu bez slanja serveru.
-  const sep = cleanNext.includes("?") ? "&" : "?verified=1&";
-  return `${publicBaseUrl}/#${cleanNext}${sep}${params.toString()}`;
+  // Clean path ruta (usePathUrlStrategy) + tokene držimo isključivo u '#' fragmentu
+  // kako nikada ne bi cureli u Referer header ili serverske logove.
+  const sep = cleanNext.includes("?") ? "&" : "?";
+  return `${publicBaseUrl}${cleanNext}${sep}verified=1#${params.toString()}`;
 }
 

@@ -13,20 +13,29 @@ class SellerOrderStatusChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = switch (label) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final base = switch (label) {
       'Na čekanju' => Colors.orange,
       'Poslato' => Colors.teal,
       'Prihvaćeno' => Colors.blue,
       'Odbijeno' => Colors.red,
       'Isporučeno' => Colors.green,
-      'Otkazano' => Colors.grey,
       'Arhivirano' => Colors.brown,
       _ => Colors.grey,
     };
+    final fg = isDark ? base.shade200 : base.shade800;
     return Chip(
-      label: Text(label, style: const TextStyle(fontSize: 12)),
-      backgroundColor: color.withValues(alpha: 0.2),
-      labelStyle: TextStyle(color: color),
+      label: Text(
+        label,
+        style: TextStyle(
+          fontSize: 12,
+          fontWeight: FontWeight.w700,
+          color: fg,
+        ),
+      ),
+      backgroundColor: base.withValues(alpha: isDark ? 0.24 : 0.14),
+      side: BorderSide(color: base.withValues(alpha: isDark ? 0.5 : 0.35)),
+      visualDensity: VisualDensity.compact,
     );
   }
 }

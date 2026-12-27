@@ -24,6 +24,7 @@ import '../../services/social/reviews_service.dart';
 import '../../widgets/app_error_retry.dart';
 import '../../widgets/app_share_sheet.dart';
 import '../../widgets/classifieds/detail/classified_action_buttons.dart';
+import '../../widgets/app_shimmer.dart';
 import '../../widgets/classifieds/detail/classified_detail_content.dart';
 import '../../widgets/classifieds/detail/classified_more_from_seller_strip.dart';
 import '../../widgets/product/full_screen_image_viewer.dart';
@@ -472,7 +473,7 @@ class _ClassifiedAdDetailScreenState extends State<ClassifiedAdDetailScreen> {
               title: 'Oglas...',
               isDark: isDark,
             ),
-            body: const Center(child: CircularProgressIndicator()),
+            body: const _ClassifiedDetailLoadingSkeleton(),
           );
         }
 
@@ -589,6 +590,86 @@ class _ClassifiedAdDetailScreenState extends State<ClassifiedAdDetailScreen> {
           ),
         );
       },
+    );
+  }
+}
+
+/// Shimmer skeleton za ekran detalja malog oglasa dok se podaci učitavaju.
+class _ClassifiedDetailLoadingSkeleton extends StatelessWidget {
+  const _ClassifiedDetailLoadingSkeleton();
+
+  Widget _box(Color color, {double? width, required double height, double radius = 10}) {
+    return Container(
+      width: width,
+      height: height,
+      decoration: BoxDecoration(
+        color: color,
+        borderRadius: BorderRadius.circular(radius),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isWide = MediaQuery.sizeOf(context).width >= 900;
+    final base = AppShimmer.getBaseColor(context);
+    final galleryAndDesc = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _box(base, height: 300, radius: 14),
+        const SizedBox(height: 12),
+        Row(
+          children: [
+            _box(base, width: 58, height: 58, radius: 8),
+            const SizedBox(width: 8),
+            _box(base, width: 58, height: 58, radius: 8),
+            const SizedBox(width: 8),
+            _box(base, width: 58, height: 58, radius: 8),
+          ],
+        ),
+        const SizedBox(height: 16),
+        _box(base, height: 140, radius: 14),
+      ],
+    );
+    final infoCard = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _box(base, height: 28, radius: 8),
+        const SizedBox(height: 12),
+        _box(base, height: 84, radius: 10),
+        const SizedBox(height: 16),
+        _box(base, height: 46, radius: 10),
+        const SizedBox(height: 10),
+        _box(base, height: 44, radius: 10),
+      ],
+    );
+
+    return AppShimmer(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(16),
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 1180),
+            child: isWide
+                ? Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(flex: 7, child: galleryAndDesc),
+                      const SizedBox(width: 20),
+                      Expanded(flex: 5, child: infoCard),
+                    ],
+                  )
+                : Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      galleryAndDesc,
+                      const SizedBox(height: 16),
+                      infoCard,
+                    ],
+                  ),
+          ),
+        ),
+      ),
     );
   }
 }

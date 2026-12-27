@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import '../../core/design_system.dart';
 import '../../models/user_model.dart';
 import '../../providers/app_state.dart';
+import '../app_network_image.dart';
 import '../home/favorite_farms_drawer.dart';
 import '../theme_toggle_switch.dart';
 import 'publish_chooser_dialog.dart';
@@ -293,18 +294,31 @@ class DesktopHeaderActions extends StatelessWidget {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  CircleAvatar(
-                    radius: 13,
-                    backgroundColor: AmazonColors.green,
-                    child: Text(
-                      ((user?.displayName?.isNotEmpty == true) ? user!.displayName![0] : 'U').toUpperCase(),
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 11,
-                        fontWeight: FontWeight.bold,
+                  if (user?.profileImageUrl != null &&
+                      user!.profileImageUrl!.isNotEmpty)
+                    ClipOval(
+                      child: AppNetworkImage.profileSmall(
+                        imageUrl: user!.profileImageUrl!,
+                        width: 26,
+                        height: 26,
+                      ),
+                    )
+                  else
+                    CircleAvatar(
+                      radius: 13,
+                      backgroundColor: AmazonColors.green,
+                      child: Text(
+                        ((user?.displayName?.isNotEmpty == true)
+                                ? user!.displayName![0]
+                                : 'U')
+                            .toUpperCase(),
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 11,
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
                     ),
-                  ),
                   const SizedBox(width: 6),
                   ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 90),

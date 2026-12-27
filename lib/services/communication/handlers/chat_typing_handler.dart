@@ -9,12 +9,18 @@ import '../chat_room_manager.dart';
 class ChatTypingHandler {
   final SupabaseClient? _customClient;
   final ChatRoomManager _roomManager;
+  final Duration _staleThreshold;
+  final Duration _cleanupInterval;
 
   ChatTypingHandler({
     SupabaseClient? client,
     ChatRoomManager? roomManager,
+    Duration staleThreshold = typingStaleThreshold,
+    Duration cleanupInterval = const Duration(seconds: 2),
   })  : _customClient = client,
-        _roomManager = roomManager ?? ChatRoomManager();
+        _roomManager = roomManager ?? ChatRoomManager(),
+        _staleThreshold = staleThreshold,
+        _cleanupInterval = cleanupInterval;
 
   static const typingStaleThreshold = Duration(seconds: 6);
 
@@ -23,13 +29,20 @@ class ChatTypingHandler {
 
   Stream<Set<String>> watchTypingUsers(String conversationId) {
     final controller = StreamController<Set<String>>.broadcast();
-    final Set<String> typingUsers = {};
+    final Map<String, DateTime> typingUpdatedAt = {};
     Timer? cleanupTimer;
+    ConversationRoomSubscription? attachedRoom;
+
+    void emitCurrent() {
+      if (!controller.isClosed) {
+        controller.add(Set<String>.unmodifiable(typingUpdatedAt.keys));
+      }
+    }
 
     Future<void> fullFetch() async {
       try {
-        final threshold =
-            DateTime.now().subtract(typingStaleThreshold).toIso8601String();
+        final now = DateTime.now();
+        final threshold = now.subtract(_staleThreshold).toIso8601String();
         final rows = await _client
             .from('conversation_typing')
             .select('user_id, is_typing, updated_at')
@@ -37,16 +50,16 @@ class ChatTypingHandler {
             .eq('is_typing', true)
             .gte('updated_at', threshold);
 
-        final users = (rows as List)
-            .map((r) => (r as Map<String, dynamic>)['user_id'] as String?)
-            .whereType<String>()
-            .toSet();
-        typingUsers
-          ..clear()
-          ..addAll(users);
-        if (!controller.isClosed) {
-          controller.add(Set.unmodifiable(typingUsers));
+        typingUpdatedAt.clear();
+        for (final row in rows as List) {
+          final map = row as Map<String, dynamic>;
+          final userId = map['user_id'] as String?;
+          if (userId == null) continue;
+          final rawUpdated = map['updated_at'] as String?;
+          final parsed = rawUpdated != null ? DateTime.tryParse(rawUpdated) : null;
+          typingUpdatedAt[userId] = (parsed ?? now).toLocal();
         }
+        emitCurrent();
       } catch (e, st) {
         LoggerService.error('Failed to watch typing users', e,
             stackTrace: st, extra: {'conversationId': conversationId});
@@ -60,33 +73,54 @@ class ChatTypingHandler {
         final isTyping = record['is_typing'] as bool? ?? false;
         if (userId != null) {
           if (isTyping) {
-            typingUsers.add(userId);
+            typingUpdatedAt[userId] = DateTime.now();
           } else {
-            typingUsers.remove(userId);
+            typingUpdatedAt.remove(userId);
           }
-          if (!controller.isClosed) {
-            controller.add(Set.unmodifiable(typingUsers));
-          }
+          emitCurrent();
         }
       } catch (e, st) {
         LoggerService.error('Error handling typing payload', e, stackTrace: st);
       }
     }
 
-    fullFetch();
+    // Lokalno isticanje zastarelih typing statusa u memoriji — 0 DB upita u pozadini.
+    void pruneStaleInMemory() {
+      if (typingUpdatedAt.isEmpty) return;
+      final now = DateTime.now();
+      final beforeCount = typingUpdatedAt.length;
+      typingUpdatedAt.removeWhere(
+        (_, updatedAt) => now.difference(updatedAt) > _staleThreshold,
+      );
+      if (typingUpdatedAt.length != beforeCount) {
+        emitCurrent();
+      }
+    }
 
-    final room = roomManager.getOrCreateRoom(_client, conversationId);
-    room.refCount++;
-    room.onTypingCallbacks.add(onTypingEvent);
+    controller.onListen = () {
+      if (attachedRoom != null) return;
+      fullFetch();
 
-    cleanupTimer = Timer.periodic(const Duration(seconds: 3), (_) {
-      if (typingUsers.isNotEmpty) fullFetch();
-    });
+      final room = roomManager.getOrCreateRoom(_client, conversationId);
+      attachedRoom = room;
+      room.refCount++;
+      room.onTypingCallbacks.add(onTypingEvent);
+
+      cleanupTimer = Timer.periodic(
+        _cleanupInterval,
+        (_) => pruneStaleInMemory(),
+      );
+    };
 
     controller.onCancel = () {
       cleanupTimer?.cancel();
-      room.onTypingCallbacks.remove(onTypingEvent);
-      roomManager.releaseRoom(_client, conversationId);
+      cleanupTimer = null;
+      final room = attachedRoom;
+      attachedRoom = null;
+      if (room != null) {
+        room.onTypingCallbacks.remove(onTypingEvent);
+        roomManager.releaseRoom(_client, conversationId);
+      }
       if (!controller.isClosed) {
         controller.close();
       }

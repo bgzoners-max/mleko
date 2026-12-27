@@ -21,6 +21,45 @@ mixin ProductStatsMixin {
     if (categoryNames.isEmpty) return const {};
 
     final safeSearch = sanitizeProductSearchInput(searchQuery);
+
+    // Jedan GROUP BY RPC poziv umesto N+1 COUNT(*) HTTP zahteva po kategoriji.
+    try {
+      final params = <String, dynamic>{
+        'p_category_names': categoryNames,
+        if (region != null && region.isNotEmpty) 'p_region': region,
+        if (availableNow == true) 'p_available_now': true,
+        if (safeSearch != null) 'p_query': safeSearch,
+        if (excludeSellerId != null && excludeSellerId.isNotEmpty)
+          'p_exclude_seller_id': excludeSellerId,
+        if (minPrice != null) 'p_min_price': minPrice,
+        if (maxPrice != null) 'p_max_price': maxPrice,
+      };
+      final response = await withRetry(
+        () => client.rpc('get_product_category_counts', params: params),
+      );
+      final counts = <String, int>{
+        for (final name in categoryNames) name: 0,
+      };
+      if (response is List) {
+        for (final row in response) {
+          if (row is Map) {
+            final cat = row['category']?.toString();
+            final count = (row['product_count'] as num?)?.toInt();
+            if (cat != null && count != null && counts.containsKey(cat)) {
+              counts[cat] = count;
+            }
+          }
+        }
+      }
+      return counts;
+    } on PostgrestException catch (e) {
+      // Fallback na pojedinačne COUNT(*) upite samo ako RPC još ne postoji u okruženju
+      if (e.code != 'PGRST202' && e.code != '42883') rethrow;
+      LoggerService.warning(
+        'get_product_category_counts RPC nedostupan, fallback na COUNT(*) upite',
+      );
+    }
+
     final tokens =
         safeSearch != null ? nameSearchTokens(safeSearch) : const <String>[];
 

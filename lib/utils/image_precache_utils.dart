@@ -1,4 +1,5 @@
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import '../models/product_model.dart';
@@ -72,8 +73,16 @@ void warmupProductImages({
     for (final url in urls) {
       if (isMounted != null && !isMounted()) return;
       if (preloadedUrls.add(url)) {
+        // Ključ u ImageCache-u mora da odgovara AppNetworkImage.thumbnail (memCacheWidth: 400),
+        // inače se svaka slika dekodira dva puta (full-res u preload-u + 400px pri prikazu).
+        final ImageProvider<Object> baseProvider = kIsWeb
+            ? NetworkImage(url) as ImageProvider<Object>
+            : CachedNetworkImageProvider(
+                url,
+                cacheManager: AppImageCache.cacheManager,
+              );
         precacheImage(
-          CachedNetworkImageProvider(url, cacheManager: AppImageCache.cacheManager),
+          ResizeImage(baseProvider, width: 400),
           context,
         ).catchError((_) {});
       }

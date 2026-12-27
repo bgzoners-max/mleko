@@ -7,9 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/router_guard.dart';
-import '../../models/app_error.dart';
 import '../../providers/app_state.dart';
-import '../error_dialog.dart';
 import 'auth_error_formatter.dart';
 import 'google_auth_button.dart';
 
@@ -120,10 +118,6 @@ class LoginFormState extends State<LoginForm> {
           _error = errorMsg;
           _isUnconfirmedEmailError = isUnconfirmed;
         });
-        final error = AppError.from(e,
-            stackTrace: StackTrace.current, userMessage: errorMsg);
-        await ErrorDialog.show(context,
-            error: error, onRetry: _isLockedOut ? null : _submit);
       }
     } finally {
       appState.setLoading(false);
@@ -220,7 +214,7 @@ class LoginFormState extends State<LoginForm> {
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(14),
                 borderSide:
-                    const BorderSide(color: Color(0xFF245938), width: 1.8),
+                    BorderSide(color: theme.colorScheme.primary, width: 1.8),
               ),
             ),
             onSubmitted: (_) => _isLockedOut || isAppLoading ? null : _submit(),
@@ -251,7 +245,7 @@ class LoginFormState extends State<LoginForm> {
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(14),
                 borderSide:
-                    const BorderSide(color: Color(0xFF245938), width: 1.8),
+                    BorderSide(color: theme.colorScheme.primary, width: 1.8),
               ),
               suffixIcon: IconButton(
                 tooltip: _obscure ? 'Prikaži lozinku' : 'Sakrij lozinku',
@@ -319,23 +313,37 @@ class LoginFormState extends State<LoginForm> {
             child: TextButton(
               onPressed: _isLockedOut || isAppLoading
                   ? null
-                  : () {
-                      if (_email.text.trim().isEmpty) {
+                  : () async {
+                      final email = _email.text.trim();
+                      if (email.isEmpty) {
                         ScaffoldMessenger.of(context).showSnackBar(
                           const SnackBar(
                               content: Text('Unesite email za reset lozinke')),
                         );
                         return;
                       }
-                      context
-                          .read<AppState>()
-                          .authService
-                          .sendPasswordReset(_email.text.trim());
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
+                      try {
+                        await context
+                            .read<AppState>()
+                            .authService
+                            .sendPasswordReset(email);
+                        if (!context.mounted) return;
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
                             content: Text(
-                                'Ukoliko nalog sa ovom adresom postoji, link za reset je poslat na email')),
-                      );
+                              'Ukoliko nalog sa ovom adresom postoji, link za reset je poslat na email.',
+                            ),
+                          ),
+                        );
+                      } catch (e) {
+                        if (!context.mounted) return;
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(formatAuthError(e)),
+                            backgroundColor: Colors.red.shade700,
+                          ),
+                        );
+                      }
                     },
               child: Text(
                 'Zaboravljena lozinka?',
@@ -458,9 +466,10 @@ class LoginFormState extends State<LoginForm> {
               TextButton(
                 onPressed: widget.onSwitchToRegister ??
                     () => context.push('/login?tab=register'),
-                child: const Text('Registruj se',
+                child: Text('Registruj se',
                     style: TextStyle(
-                        fontWeight: FontWeight.w800, color: Color(0xFF245938))),
+                        fontWeight: FontWeight.w800,
+                        color: theme.colorScheme.primary)),
               ),
             ],
           ),

@@ -525,5 +525,5 @@ class _TestSyncManager extends ChangeNotifier implements SyncManager {
   Future<void> refreshPendingOrders() async {}
 
   @override
-  Future<void> syncPendingOrders() async {}
+  Future<void> syncPendingOrders({bool forceReachabilityCheck = false}) async {}
 }

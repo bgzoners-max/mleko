@@ -71,7 +71,9 @@ class _BounceTapButtonState extends State<BounceTapButton>
 
   @override
   Widget build(BuildContext context) {
-    final animationsEnabled = context.watch<AppSettingsProvider>().animationsEnabled;
+    final animationsEnabled = context.select<AppSettingsProvider, bool>(
+      (s) => s.animationsEnabled,
+    );
     if (!animationsEnabled) {
       return widget.builder(() => _handleTap(context));
     }

@@ -35,7 +35,7 @@ Deno.test("buildAuthConfirmRedirectUrl ne proizvodi dupli '#' i pakuje tokene un
     "signup",
   );
 
-  assertStringIncludes(redirect, `${BASE}/#/auth/confirmed?verified=1&`);
+  assertStringIncludes(redirect, `${BASE}/auth/confirmed?verified=1#`);
   assertStringIncludes(redirect, "access_token=acc-123");
   assertStringIncludes(redirect, "type=signup");
   const hashCount = (redirect.match(/#/g) ?? []).length;

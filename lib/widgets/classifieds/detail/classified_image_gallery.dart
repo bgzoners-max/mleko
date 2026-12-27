@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../../models/classified_ad_model.dart';
 import '../../../widgets/app_network_image.dart';
@@ -126,28 +127,40 @@ class _ClassifiedImageGalleryState extends State<ClassifiedImageGallery> {
     final hasMultiple = widget.ad.images.length > 1;
     final frameBg = isDark ? const Color(0xFF131A22) : const Color(0xFFF3F5F7);
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        _buildMainViewport(
-          height: height,
-          frameBg: frameBg,
-          hasMultiple: hasMultiple,
-        ),
-        if (hasMultiple) ...[
-          const SizedBox(height: 10),
-          SizedBox(
-            height: _thumbSize,
-            child: ListView.separated(
-              controller: _thumbScrollController,
-              scrollDirection: Axis.horizontal,
-              itemCount: widget.ad.images.length,
-              separatorBuilder: (_, __) => const SizedBox(width: _thumbGap),
-              itemBuilder: (_, idx) => _buildThumbTile(idx),
+    return CallbackShortcuts(
+      bindings: hasMultiple
+          ? {
+              const SingleActivator(LogicalKeyboardKey.arrowLeft): () =>
+                  _selectImage(_currentImageIndex - 1),
+              const SingleActivator(LogicalKeyboardKey.arrowRight): () =>
+                  _selectImage(_currentImageIndex + 1),
+            }
+          : const {},
+      child: Focus(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _buildMainViewport(
+              height: height,
+              frameBg: frameBg,
+              hasMultiple: hasMultiple,
             ),
-          ),
-        ],
-      ],
+            if (hasMultiple) ...[
+              const SizedBox(height: 10),
+              SizedBox(
+                height: _thumbSize,
+                child: ListView.separated(
+                  controller: _thumbScrollController,
+                  scrollDirection: Axis.horizontal,
+                  itemCount: widget.ad.images.length,
+                  separatorBuilder: (_, __) => const SizedBox(width: _thumbGap),
+                  itemBuilder: (_, idx) => _buildThumbTile(idx),
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
     );
   }
 
@@ -216,6 +229,7 @@ class _ClassifiedImageGalleryState extends State<ClassifiedImageGallery> {
                 child: Center(
                   child: _navArrowButton(
                     icon: Icons.chevron_left_rounded,
+                    tooltip: 'Prethodna slika',
                     onTap: () => _selectImage(_currentImageIndex - 1),
                   ),
                 ),
@@ -230,6 +244,7 @@ class _ClassifiedImageGalleryState extends State<ClassifiedImageGallery> {
                 child: Center(
                   child: _navArrowButton(
                     icon: Icons.chevron_right_rounded,
+                    tooltip: 'Sledeća slika',
                     onTap: () => _selectImage(_currentImageIndex + 1),
                   ),
                 ),
@@ -239,10 +254,17 @@ class _ClassifiedImageGalleryState extends State<ClassifiedImageGallery> {
             Positioned(
               right: 12,
               bottom: 12,
-              child: InkWell(
-                onTap: () =>
-                    widget.onImageTap(widget.ad.images, _currentImageIndex),
-                borderRadius: BorderRadius.circular(18),
+              child: Semantics(
+                button: true,
+                label: hasMultiple
+                    ? 'Prikaži sliku ${_currentImageIndex + 1} od ${widget.ad.images.length} preko celog ekrana'
+                    : 'Prikaži sliku preko celog ekrana',
+                child: Tooltip(
+                  message: 'Prikaži preko celog ekrana',
+                  child: InkWell(
+                    onTap: () =>
+                        widget.onImageTap(widget.ad.images, _currentImageIndex),
+                    borderRadius: BorderRadius.circular(18),
                 child: Container(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 10,
@@ -275,6 +297,8 @@ class _ClassifiedImageGalleryState extends State<ClassifiedImageGallery> {
                   ),
                 ),
               ),
+                ),
+              ),
             ),
 
             // Oznaka "PRODATO"
@@ -303,17 +327,25 @@ class _ClassifiedImageGalleryState extends State<ClassifiedImageGallery> {
 
   Widget _navArrowButton({
     required IconData icon,
+    required String tooltip,
     required VoidCallback onTap,
   }) {
-    return Material(
-      color: Colors.black.withValues(alpha: 0.48),
-      shape: const CircleBorder(),
-      child: InkWell(
-        customBorder: const CircleBorder(),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(6),
-          child: Icon(icon, color: Colors.white, size: 22),
+    return Semantics(
+      button: true,
+      label: tooltip,
+      child: Tooltip(
+        message: tooltip,
+        child: Material(
+          color: Colors.black.withValues(alpha: 0.48),
+          shape: const CircleBorder(),
+          child: InkWell(
+            customBorder: const CircleBorder(),
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.all(6),
+              child: Icon(icon, color: Colors.white, size: 22),
+            ),
+          ),
         ),
       ),
     );
@@ -321,10 +353,13 @@ class _ClassifiedImageGalleryState extends State<ClassifiedImageGallery> {
 
   Widget _buildThumbTile(int idx) {
     final isSelected = idx == _currentImageIndex;
-    return GestureDetector(
-      onTap: () => _selectImage(idx),
-      child: MouseRegion(
-        cursor: SystemMouseCursors.click,
+    return Semantics(
+      button: true,
+      selected: isSelected,
+      label: 'Slika ${idx + 1} od ${widget.ad.images.length}',
+      child: InkWell(
+        onTap: () => _selectImage(idx),
+        borderRadius: BorderRadius.circular(8),
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 160),
           width: _thumbSize,

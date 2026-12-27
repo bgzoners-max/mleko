@@ -55,14 +55,13 @@ class _ProductCartBlockState extends State<ProductCartBlock> {
 
     try {
       final user = context.read<AppState>().user;
-      if (user == null || user.isGuest) {
+      final isGuest = user == null || user.isGuest;
+      if (!isGuest && user.id == widget.product.sellerId) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content:
-                Text('Registruj se ili se prijavi da bi poslao porudžbinu.'),
+            content: Text('Ne možete dodati sopstveni proizvod u korpu.'),
           ),
         );
-        context.go('/login');
         return;
       }
 
@@ -91,9 +90,12 @@ class _ProductCartBlockState extends State<ProductCartBlock> {
                   : 'Dodato u korpu (${widget.product.formatQuantity(_quantity)}).',
             ),
             action: SnackBarAction(
-              label: 'Pregled',
-              onPressed: () =>
-                  context.push('/checkout-seller/${widget.product.sellerId}'),
+              label: isGuest ? 'Korpa' : 'Pregled',
+              onPressed: () => context.push(
+                isGuest
+                    ? '/cart'
+                    : '/checkout-seller/${widget.product.sellerId}',
+              ),
             ),
             behavior: isWideLayout
                 ? SnackBarBehavior.floating
@@ -263,6 +265,29 @@ class _ProductCartBlockState extends State<ProductCartBlock> {
               ),
             ),
           ),
+        if (product.isAvailable) ...[
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Icon(
+                Icons.verified_user_outlined,
+                size: 13.5,
+                color: AmazonColors.getGreen(context),
+              ),
+              const SizedBox(width: 5),
+              Expanded(
+                child: Text(
+                  'Bez plaćanja unapred · Direktno sa gazdinstva',
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w500,
+                    color: AmazonColors.getTextSecondary(context),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
         if (!isDesktop) ...[
           const SizedBox(height: 10),
           SellerChatButton(

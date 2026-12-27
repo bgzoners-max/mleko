@@ -9,6 +9,7 @@ import '../../core/utils/error_messages.dart';
 import '../../models/order_model.dart';
 import '../../models/product_model.dart';
 import '../../models/seller_delivery_models.dart';
+import '../../providers/cart_provider.dart';
 import 'package:mleko/services/services.dart';
 import '../add_review_dialog.dart';
 import '../order_delivery_summary.dart';
@@ -100,8 +101,39 @@ class _BuyerOrderCardState extends State<BuyerOrderCard> {
     widget.refreshController.add(null);
     if (!context.mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Prijem porudžbine je potvrđen.')),
+      SnackBar(
+        content: const Text('Prijem porudžbine je potvrđen. Podelite utisak!'),
+        action: SnackBarAction(
+          label: 'Oceni sada',
+          onPressed: () => unawaited(_maybeShowReview(context)),
+        ),
+        duration: const Duration(seconds: 6),
+      ),
     );
+  }
+
+  Future<void> _reorder(BuildContext context) async {
+    try {
+      final items =
+          await context.read<OrdersService>().getOrderItems(widget.order.id);
+      if (items.isEmpty || !context.mounted) return;
+      await context
+          .read<CartProvider>()
+          .setOrderItemsForSeller(widget.order.sellerId, items);
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Stavke su dodate u korpu — možete izmeniti količine.'),
+        ),
+      );
+      unawaited(context.push('/checkout-seller/${widget.order.sellerId}'));
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(friendlyError(e)), backgroundColor: Colors.red),
+        );
+      }
+    }
   }
 
   Future<void> _maybeShowReview(BuildContext context) async {
@@ -509,16 +541,18 @@ class _BuyerOrderCardState extends State<BuyerOrderCard> {
               // 4. BRZE AKCIJE
               const SizedBox(height: 6),
               const Divider(height: 1, thickness: 0.5),
-              const SizedBox(height: 4),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.end,
+              const SizedBox(height: 6),
+              Wrap(
+                alignment: WrapAlignment.end,
+                spacing: 6,
+                runSpacing: 6,
                 children: [
                   OutlinedButton.icon(
                     style: OutlinedButton.styleFrom(
                       visualDensity: VisualDensity.compact,
                       padding: const EdgeInsets.symmetric(
-                          horizontal: 8, vertical: 0),
-                      minimumSize: const Size(0, 28),
+                          horizontal: 10, vertical: 0),
+                      minimumSize: const Size(0, 34),
                     ),
                     onPressed: () async {
                       try {
@@ -545,11 +579,22 @@ class _BuyerOrderCardState extends State<BuyerOrderCard> {
                     },
                     icon: const Icon(Icons.chat_outlined, size: 14),
                     label:
-                        const Text('Poruka', style: TextStyle(fontSize: 11)),
+                        const Text('Poruka', style: TextStyle(fontSize: 11.5)),
                   ),
                   if (o.status == OrderStatus.delivered ||
                       o.status == OrderStatus.archived) ...[
-                    const SizedBox(width: 6),
+                    OutlinedButton.icon(
+                      style: OutlinedButton.styleFrom(
+                        visualDensity: VisualDensity.compact,
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 10, vertical: 0),
+                        minimumSize: const Size(0, 34),
+                      ),
+                      onPressed: () => _reorder(context),
+                      icon: const Icon(Icons.replay_rounded, size: 14),
+                      label: const Text('Ponovi',
+                          style: TextStyle(fontSize: 11.5)),
+                    ),
                     CanReviewOrderButton(
                       key: ValueKey('canreview-${o.id}'),
                       userId: widget.user.id,
@@ -558,49 +603,44 @@ class _BuyerOrderCardState extends State<BuyerOrderCard> {
                     ),
                   ],
                   if (!widget.isArchived &&
-                      o.status == OrderStatus.shipped) ...[
-                    const SizedBox(width: 6),
+                      o.status == OrderStatus.shipped)
                     FilledButton.icon(
                       style: FilledButton.styleFrom(
                         visualDensity: VisualDensity.compact,
                         padding: const EdgeInsets.symmetric(
-                            horizontal: 8, vertical: 0),
-                        minimumSize: const Size(0, 28),
+                            horizontal: 10, vertical: 0),
+                        minimumSize: const Size(0, 34),
                       ),
                       onPressed: () => _confirmReceipt(context),
                       icon: const Icon(Icons.verified_outlined, size: 14),
                       label: const Text('Potvrdi prijem',
-                          style: TextStyle(fontSize: 11)),
+                          style: TextStyle(fontSize: 11.5)),
                     ),
-                  ],
-                  if (!widget.isArchived && o.canBuyerManuallyArchive) ...[
-                    const SizedBox(width: 6),
+                  if (!widget.isArchived && o.canBuyerManuallyArchive)
                     FilledButton.tonalIcon(
                       style: FilledButton.styleFrom(
                         visualDensity: VisualDensity.compact,
                         padding: const EdgeInsets.symmetric(
-                            horizontal: 8, vertical: 0),
-                        minimumSize: const Size(0, 28),
+                            horizontal: 10, vertical: 0),
+                        minimumSize: const Size(0, 34),
                       ),
                       onPressed: () => _archiveOrder(context),
                       icon: const Icon(Icons.archive_outlined, size: 14),
                       label: const Text('Arhiviraj',
-                          style: TextStyle(fontSize: 11)),
+                          style: TextStyle(fontSize: 11.5)),
                     ),
-                  ],
-                  const SizedBox(width: 4),
                   TextButton(
                     style: TextButton.styleFrom(
                       visualDensity: VisualDensity.compact,
                       padding: const EdgeInsets.symmetric(
-                          horizontal: 6, vertical: 0),
-                      minimumSize: const Size(0, 28),
+                          horizontal: 8, vertical: 0),
+                      minimumSize: const Size(0, 34),
                     ),
                     onPressed: () =>
                         setState(() => _isExpanded = !_isExpanded),
                     child: Text(
                       _isExpanded ? 'Manje' : 'Detalji',
-                      style: const TextStyle(fontSize: 11),
+                      style: const TextStyle(fontSize: 11.5),
                     ),
                   ),
                 ],
@@ -613,30 +653,30 @@ class _BuyerOrderCardState extends State<BuyerOrderCard> {
   }
 
   Widget _statusChip(BuildContext context, String label) {
-    final color = switch (label) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final base = switch (label) {
       'Na čekanju' => Colors.orange,
       'Poslato' => Colors.teal,
       'Prihvaćeno' => Colors.blue,
       'Odbijeno' => Colors.red,
       'Isporučeno' => Colors.green,
-      'Otkazano' => Colors.grey,
       'Arhivirano' => Colors.brown,
       _ => Colors.grey,
     };
+    final fg = isDark ? base.shade200 : base.shade800;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.15),
-        borderRadius: BorderRadius.circular(5),
-        border: Border.all(color: color.withValues(alpha: 0.4), width: 0.8),
+        color: base.withValues(alpha: isDark ? 0.24 : 0.14),
+        borderRadius: BorderRadius.circular(6),
+        border: Border.all(
+          color: base.withValues(alpha: isDark ? 0.55 : 0.38),
+          width: 0.9,
+        ),
       ),
       child: Text(
         label,
-        style: TextStyle(
-          fontSize: 10.5,
-          fontWeight: FontWeight.w700,
-          color: color,
-        ),
+        style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: fg),
       ),
     );
   }

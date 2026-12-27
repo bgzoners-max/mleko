@@ -70,14 +70,16 @@ class DesktopHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
-    final appSettings = context.watch<AppSettingsProvider?>();
-    final marketMode = appSettings?.marketMode ?? MarketMode.foodMarket;
-    final cartCount = context.watch<CartProvider?>()?.count ?? 0;
+    final marketMode = context.select(
+      (AppSettingsProvider? s) => s?.marketMode ?? MarketMode.foodMarket,
+    );
+    final cartCount = context.select((CartProvider? c) => c?.count ?? 0);
     final user = context.select((AppState? s) => s?.user);
     final isGuest = user == null || user.isGuest;
     final unreadCount =
         context.select((AppState? s) => s?.unreadNotificationCount ?? 0);
-    final selectedRegion = context.watch<LocationProvider?>()?.selectedRegion;
+    final selectedRegion =
+        context.select((LocationProvider? l) => l?.selectedRegion);
 
     String currentPath = '';
     try {
@@ -138,6 +140,7 @@ class DesktopHeader extends StatelessWidget {
                       child: DesktopHeaderSearch(
                         isDark: isDark,
                         selectedRegion: selectedRegion,
+                        isClassifiedsMode: isClassifieds,
                         onSearchSubmitted: (q) => _handleSearchSubmit(context, q),
                       ),
                     ),

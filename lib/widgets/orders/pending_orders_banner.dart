@@ -99,7 +99,8 @@ class PendingOrdersBanner extends StatelessWidget {
                 )
               else
                 TextButton(
-                  onPressed: () => manager.syncPendingOrders(),
+                  onPressed: () =>
+                      manager.syncPendingOrders(forceReachabilityCheck: true),
                   style: TextButton.styleFrom(
                     padding:
                         const EdgeInsets.symmetric(horizontal: 10, vertical: 4),

@@ -169,13 +169,7 @@ class _SellerProductCard extends StatelessWidget {
 
   Future<void> _quickAddToCart(BuildContext context) async {
     final user = context.read<AppState>().user;
-    if (user == null || user.isGuest) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Registruj se ili se prijavi da bi dodao u korpu.'),
-        ),
-      );
-      context.go('/login');
+    if (user != null && !user.isGuest && user.id == product.sellerId) {
       return;
     }
 

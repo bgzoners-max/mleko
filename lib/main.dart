@@ -13,6 +13,7 @@ import 'constants/serbian_postal_codes.dart';
 import 'core/app_providers.dart';
 import 'core/router.dart';
 import 'core/theme.dart';
+import 'core/url_strategy.dart';
 import 'firebase_options.dart';
 import 'providers/app_settings_provider.dart';
 import 'providers/app_state.dart';
@@ -155,6 +156,7 @@ class _SyncFeedbackListenerState extends State<_SyncFeedbackListener> {
 }
 
 void main() async {
+  configureAppUrlStrategy();
   WidgetsFlutterBinding.ensureInitialized();
   AppImageCache.configureMemoryLimits();
 
@@ -417,18 +419,64 @@ Future<void> bootstrapApp() async {
       usersService: usersService,
       classifiedsService: classifiedsService,
       classifiedReportsService: classifiedReportsService,
-      child: p_provider.Consumer<AppSettingsProvider>(
-        builder: (_, settings, __) => MaterialApp.router(
+      child: _ThemedRouterApp(routerConfig: router),
+    ),
+  );
+}
+
+/// Izoluje [MaterialApp.router] tako da samo promene [ThemeMode], [compactMode]
+/// i [fontScale] grade koren aplikacije, dok promene [marketMode], [animationsEnabled]
+/// ili beta banera ne izazivaju full-tree rebuild niti realokaciju [ThemeData].
+class _ThemedRouterApp extends StatefulWidget {
+  final RouterConfig<Object> routerConfig;
+
+  const _ThemedRouterApp({required this.routerConfig});
+
+  @override
+  State<_ThemedRouterApp> createState() => _ThemedRouterAppState();
+}
+
+class _ThemedRouterAppState extends State<_ThemedRouterApp> {
+  bool? _cachedCompactMode;
+  double? _cachedFontScale;
+  ThemeData? _cachedLightTheme;
+  ThemeData? _cachedDarkTheme;
+
+  void _ensureThemes(bool compactMode, double fontScale) {
+    if (_cachedLightTheme != null &&
+        _cachedDarkTheme != null &&
+        _cachedCompactMode == compactMode &&
+        _cachedFontScale == fontScale) {
+      return;
+    }
+    _cachedCompactMode = compactMode;
+    _cachedFontScale = fontScale;
+    _cachedLightTheme = buildAppTheme(
+      compact: compactMode,
+      fontScale: fontScale,
+    );
+    _cachedDarkTheme = buildAppDarkTheme(
+      compact: compactMode,
+      fontScale: fontScale,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return p_provider.Selector<AppSettingsProvider,
+        ({ThemeMode themeMode, bool compactMode, double fontScale})>(
+      selector: (_, s) => (
+        themeMode: s.themeMode,
+        compactMode: s.compactMode,
+        fontScale: s.fontScale,
+      ),
+      builder: (_, themePrefs, __) {
+        _ensureThemes(themePrefs.compactMode, themePrefs.fontScale);
+        return MaterialApp.router(
           title: 'Domaći market',
-          theme: buildAppTheme(
-            compact: settings.compactMode,
-            fontScale: settings.fontScale,
-          ),
-          darkTheme: buildAppDarkTheme(
-            compact: settings.compactMode,
-            fontScale: settings.fontScale,
-          ),
-          themeMode: settings.themeMode,
+          theme: _cachedLightTheme,
+          darkTheme: _cachedDarkTheme,
+          themeMode: themePrefs.themeMode,
           localizationsDelegates: const [
             GlobalMaterialLocalizations.delegate,
             GlobalWidgetsLocalizations.delegate,
@@ -438,12 +486,12 @@ Future<void> bootstrapApp() async {
             Locale('sr', 'RS'),
           ],
           locale: const Locale('sr', 'RS'),
-          routerConfig: router,
+          routerConfig: widget.routerConfig,
           scrollBehavior: GlobalScrollBehavior(),
           builder: (context, child) {
             return MediaQuery(
               data: MediaQuery.of(context).copyWith(
-                textScaler: TextScaler.linear(settings.fontScale),
+                textScaler: TextScaler.linear(themePrefs.fontScale),
               ),
               child: GlobalKeyboardScroll(
                 child: OfflineIndicator(
@@ -459,10 +507,10 @@ Future<void> bootstrapApp() async {
               ),
             );
           },
-        ),
-      ),
-    ),
-  );
+        );
+      },
+    );
+  }
 }
 
 class _BootstrapErrorApp extends StatefulWidget {
