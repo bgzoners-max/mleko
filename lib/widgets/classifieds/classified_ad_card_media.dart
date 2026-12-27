@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 
-import '../../constants/amazon_theme.dart';
+import '../../core/design_system.dart';
 import '../../models/classified_ad_model.dart';
 import '../app_network_image.dart';
+import '../product_card_parts.dart';
 
 /// Vizuelna medijska komponenta za karticu oglasa:
 /// - Prikaz slike uz suptilan hover zum
@@ -50,51 +51,55 @@ class ClassifiedAdCardMedia extends StatelessWidget {
   Widget build(BuildContext context) {
     final hasImage = ad.images.isNotEmpty;
     final imageUrl = hasImage ? ad.images.first : null;
+    final animate = !MediaQuery.disableAnimationsOf(context);
+    final warmEmptyBg =
+        isDark ? AmazonColors.darkCard : const Color(0xFFF0EDE5);
 
     return AspectRatio(
       aspectRatio: 1.25,
       child: ClipRRect(
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(9)),
+        borderRadius: const BorderRadius.vertical(
+          top: Radius.circular(AppDesign.radiusL - 1),
+        ),
         child: Stack(
           fit: StackFit.expand,
           children: [
             // Slika sa blagim hover zumom
             AnimatedScale(
-              scale: isHovered ? 1.03 : 1.0,
-              duration: const Duration(milliseconds: 200),
+              scale: isHovered ? 1.06 : 1.0,
+              duration: animate
+                  ? const Duration(milliseconds: 300)
+                  : Duration.zero,
               curve: Curves.easeOutCubic,
               child: hasImage && imageUrl != null
                   ? AppNetworkImage.thumbnail(
                       imageUrl: imageUrl,
                       fit: BoxFit.cover,
-                      placeholder: Container(
-                        color: isDark ? const Color(0xFF1B241E) : const Color(0xFFF3F3F3),
-                        child: const Center(
-                          child: SizedBox(
-                            width: 20,
-                            height: 20,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          ),
-                        ),
-                      ),
+                      placeholder: const ProductImageLoadingPlaceholder(),
                       errorWidget: Container(
-                        color: isDark ? const Color(0xFF1B241E) : const Color(0xFFF3F3F3),
+                        color: warmEmptyBg,
                         child: Center(
                           child: Icon(
                             Icons.broken_image_outlined,
                             size: 28,
-                            color: isDark ? Colors.white38 : AmazonColors.textSecondary.withValues(alpha: 0.5),
+                            color: isDark
+                                ? Colors.white38
+                                : AmazonColors.textSecondary
+                                    .withValues(alpha: 0.5),
                           ),
                         ),
                       ),
                     )
                   : Container(
-                      color: isDark ? const Color(0xFF1B241E) : const Color(0xFFF3F3F3),
+                      color: warmEmptyBg,
                       child: Center(
                         child: Icon(
                           Icons.inventory_2_outlined,
                           size: 32,
-                          color: isDark ? Colors.white38 : AmazonColors.textSecondary.withValues(alpha: 0.5),
+                          color: isDark
+                              ? Colors.white38
+                              : AmazonColors.textSecondary
+                                  .withValues(alpha: 0.5),
                         ),
                       ),
                     ),
@@ -146,37 +151,34 @@ class ClassifiedAdCardMedia extends StatelessWidget {
                 ),
               ),
 
+            // Donji tamni scrim za dubinu i čitljivost CTA-a na hover
+            ProductCardBottomScrim(visible: isHovered, animate: animate),
+
             // Bedževi stanja, isticanja i hitnosti
             Positioned(
-              top: 6,
-              left: 6,
-              right: 6,
+              top: 8,
+              left: 8,
+              right: 8,
               child: Wrap(
                 spacing: 4,
                 runSpacing: 4,
                 children: [
                   if (ad.isCurrentlyFeatured)
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                      decoration: BoxDecoration(
-                        color: AmazonColors.amber,
-                        borderRadius: BorderRadius.circular(4),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withValues(alpha: 0.25),
-                            blurRadius: 3,
-                          ),
-                        ],
-                      ),
+                    _buildEnamelBadge(
+                      background: AmazonColors.amber,
                       child: const Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Icon(Icons.star_rounded, size: 11, color: AmazonColors.textPrimary),
+                          Icon(
+                            Icons.star_rounded,
+                            size: 11,
+                            color: AmazonColors.darkNavy,
+                          ),
                           SizedBox(width: 2),
                           Text(
                             'ISTAKNUTO',
                             style: TextStyle(
-                              color: AmazonColors.textPrimary,
+                              color: AmazonColors.darkNavy,
                               fontSize: 9,
                               fontWeight: FontWeight.w900,
                               letterSpacing: 0.4,
@@ -186,22 +188,16 @@ class ClassifiedAdCardMedia extends StatelessWidget {
                       ),
                     ),
                   if (ad.isUrgent)
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                      decoration: BoxDecoration(
-                        color: AmazonColors.badgeRed,
-                        borderRadius: BorderRadius.circular(4),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withValues(alpha: 0.25),
-                            blurRadius: 3,
-                          ),
-                        ],
-                      ),
+                    _buildEnamelBadge(
+                      background: AmazonColors.badgeRed,
                       child: const Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Icon(Icons.bolt_rounded, size: 11, color: Colors.white),
+                          Icon(
+                            Icons.bolt_rounded,
+                            size: 11,
+                            color: Colors.white,
+                          ),
                           SizedBox(width: 1),
                           Text(
                             'HITNO',
@@ -216,20 +212,10 @@ class ClassifiedAdCardMedia extends StatelessWidget {
                       ),
                     ),
                   if (ad.showConditionBadge)
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                      decoration: BoxDecoration(
-                        color: ad.condition == 'new'
-                            ? AmazonColors.green
-                            : AmazonColors.navNavy.withValues(alpha: 0.85),
-                        borderRadius: BorderRadius.circular(4),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withValues(alpha: 0.2),
-                            blurRadius: 3,
-                          ),
-                        ],
-                      ),
+                    _buildEnamelBadge(
+                      background: ad.condition == 'new'
+                          ? AmazonColors.green
+                          : AmazonColors.navNavy,
                       child: Text(
                         ad.conditionLabel.toUpperCase(),
                         style: const TextStyle(
@@ -241,20 +227,14 @@ class ClassifiedAdCardMedia extends StatelessWidget {
                       ),
                     ),
                   if (ad.isRealEstate && ad.realEstateTransactionType != null)
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                      decoration: BoxDecoration(
-                        color: _getTransactionBadgeColor(ad.realEstateTransactionType!),
-                        borderRadius: BorderRadius.circular(4),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withValues(alpha: 0.2),
-                            blurRadius: 3,
-                          ),
-                        ],
+                    _buildEnamelBadge(
+                      background: _getTransactionBadgeColor(
+                        ad.realEstateTransactionType!,
                       ),
                       child: Text(
-                        _getTransactionBadgeLabel(ad.realEstateTransactionType!),
+                        _getTransactionBadgeLabel(
+                          ad.realEstateTransactionType!,
+                        ),
                         style: const TextStyle(
                           color: Colors.white,
                           fontSize: 9,
@@ -270,18 +250,29 @@ class ClassifiedAdCardMedia extends StatelessWidget {
             // Broj slika (ako ih ima više od 1)
             if (ad.images.length > 1)
               Positioned(
-                bottom: 6,
-                right: 6,
+                bottom: 8,
+                right: 8,
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 6,
+                    vertical: 2.5,
+                  ),
                   decoration: BoxDecoration(
-                    color: AmazonColors.darkNavy.withValues(alpha: 0.78),
-                    borderRadius: BorderRadius.circular(4),
+                    color: AmazonColors.darkNavy.withValues(alpha: 0.8),
+                    borderRadius: BorderRadius.circular(6),
+                    border: Border.all(
+                      color: Colors.white.withValues(alpha: 0.18),
+                      width: 0.6,
+                    ),
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(Icons.photo_camera_outlined, size: 10, color: Colors.white),
+                      const Icon(
+                        Icons.photo_camera_outlined,
+                        size: 10.5,
+                        color: Colors.white,
+                      ),
                       const SizedBox(width: 3),
                       Text(
                         '${ad.images.length}',
@@ -298,40 +289,70 @@ class ClassifiedAdCardMedia extends StatelessWidget {
 
             // Brza akcija na hover (desktop)
             Positioned(
-              bottom: 6,
+              bottom: 8,
               left: 8,
-              child: AnimatedOpacity(
-                opacity: isHovered ? 1.0 : 0.0,
-                duration: const Duration(milliseconds: 180),
-                curve: Curves.easeOutCubic,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-                  decoration: BoxDecoration(
-                    color: AmazonColors.amber,
-                    borderRadius: BorderRadius.circular(4),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.25),
-                        blurRadius: 4,
-                        offset: const Offset(0, 1),
+              child: IgnorePointer(
+                child: AnimatedSlide(
+                  offset: isHovered ? Offset.zero : const Offset(0, 0.35),
+                  duration: animate
+                      ? const Duration(milliseconds: 220)
+                      : Duration.zero,
+                  curve: Curves.easeOutCubic,
+                  child: AnimatedOpacity(
+                    opacity: isHovered ? 1.0 : 0.0,
+                    duration: animate
+                        ? const Duration(milliseconds: 200)
+                        : Duration.zero,
+                    curve: Curves.easeOutCubic,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 9,
+                        vertical: 4,
                       ),
-                    ],
-                  ),
-                  child: const Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(Icons.visibility_outlined, size: 12, color: Colors.white),
-                      SizedBox(width: 4),
-                      Text(
-                        'Detalji oglasa',
-                        style: TextStyle(
-                          fontSize: 10,
-                          fontWeight: FontWeight.w800,
-                          color: Colors.white,
-                          letterSpacing: 0.2,
+                      decoration: BoxDecoration(
+                        gradient: const LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: [
+                            AmazonColors.amberHover,
+                            AmazonColors.amberDark,
+                          ],
                         ),
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(
+                          color: Colors.white.withValues(alpha: 0.18),
+                          width: 0.7,
+                        ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: AmazonColors.amberDark
+                                .withValues(alpha: 0.4),
+                            blurRadius: 8,
+                            offset: const Offset(0, 2),
+                          ),
+                        ],
                       ),
-                    ],
+                      child: const Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            'Detalji oglasa',
+                            style: TextStyle(
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w800,
+                              color: Colors.white,
+                              letterSpacing: 0.2,
+                            ),
+                          ),
+                          SizedBox(width: 3),
+                          Icon(
+                            Icons.arrow_forward_rounded,
+                            size: 12,
+                            color: Colors.white,
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
                 ),
               ),
@@ -339,6 +360,39 @@ class ClassifiedAdCardMedia extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+
+  Widget _buildEnamelBadge({
+    required Color background,
+    required Widget child,
+  }) {
+    final lighter = Color.lerp(background, Colors.white, 0.14)!;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            lighter.withValues(alpha: 0.96),
+            background.withValues(alpha: 0.96),
+          ],
+        ),
+        borderRadius: BorderRadius.circular(6),
+        border: Border.all(
+          color: Colors.white.withValues(alpha: 0.22),
+          width: 0.6,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.2),
+            blurRadius: 4,
+            offset: const Offset(0, 1.5),
+          ),
+        ],
+      ),
+      child: child,
     );
   }
 }

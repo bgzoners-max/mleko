@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../constants/amazon_theme.dart';
 import '../../models/seller_delivery_models.dart';
 
 class CheckoutDeliveryOptions extends StatelessWidget {
@@ -85,7 +86,11 @@ class CheckoutDeliveryOptions extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 16),
               child: Text(
                 deliveryRestrictionMessage!,
-                style: TextStyle(color: Colors.orange.shade800, fontSize: 13),
+                style: TextStyle(
+                  color: AmazonColors.getAmber(context),
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
             ),
           ],
@@ -138,19 +143,19 @@ class CheckoutDeliveryOptions extends StatelessWidget {
               const SizedBox(height: 12),
               Builder(builder: (ctx) {
                 final isDark = Theme.of(ctx).brightness == Brightness.dark;
-                final textColor =
-                    isDark ? Colors.green.shade100 : Colors.green.shade900;
+                final accent = AmazonColors.getGreen(ctx);
+                final textColor = isDark
+                    ? AmazonColors.darkTextPrimary
+                    : AmazonColors.darkNavy;
                 return Container(
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
                     color: isDark
-                        ? Colors.green.withValues(alpha: 0.16)
-                        : Colors.green.shade50,
-                    borderRadius: BorderRadius.circular(10),
+                        ? AmazonColors.green.withValues(alpha: 0.16)
+                        : const Color(0xFFEEF6F0),
+                    borderRadius: BorderRadius.circular(12),
                     border: Border.all(
-                      color: isDark
-                          ? Colors.green.shade700
-                          : Colors.green.shade200,
+                      color: accent.withValues(alpha: isDark ? 0.55 : 0.35),
                     ),
                   ),
                   child: Column(

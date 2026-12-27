@@ -324,26 +324,26 @@
       width: 100%;
       padding: 24px;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-      color: #1A1C1E;
-      background-color: #FFFFFF;
+      color: #1B201C;
+      background-color: #F8F6F0;
       z-index: 0;
       line-height: 1.6;
     }
     #seo-crawler-content h1 {
-      color: #1B5E20;
+      color: #142419;
       font-size: 26px;
       margin-bottom: 8px;
     }
     #seo-crawler-content h2 {
-      color: #0E4521;
+      color: #1E3424;
       font-size: 20px;
       margin-top: 24px;
       margin-bottom: 8px;
-      border-bottom: 2px solid #E8F5E9;
+      border-bottom: 2px solid #EAE5D9;
       padding-bottom: 4px;
     }
     #seo-crawler-content h3 {
-      color: #2E7D32;
+      color: #245938;
       font-size: 16px;
       margin-top: 14px;
       margin-bottom: 4px;
@@ -357,7 +357,7 @@
       margin: 16px 0;
     }
     #seo-crawler-content nav a {
-      color: #1B5E20;
+      color: #245938;
       text-decoration: underline;
       font-weight: 600;
     }
@@ -369,23 +369,105 @@
       margin-bottom: 8px;
     }
     #seo-crawler-content a.category-link {
-      color: #1B5E20;
+      color: #245938;
       font-weight: 700;
       text-decoration: underline;
+    }
+    #app-loading-screen {
+      --dm-bg: #F8F6F0;
+      --dm-glow: rgba(217, 119, 36, 0.10);
+      --dm-title: #142419;
+      --dm-sub: #626C61;
+      --dm-track: #E6E0D0;
+      --dm-accent: #D97724;
+      --dm-btn-bg: #142419;
+      --dm-btn-fg: #FFFFFF;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: radial-gradient(circle at 50% 35%, var(--dm-glow) 0%, transparent 55%), var(--dm-bg);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 9999;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    @media (prefers-color-scheme: dark) {
+      #app-loading-screen {
+        --dm-bg: #121714;
+        --dm-glow: rgba(217, 119, 36, 0.14);
+        --dm-title: #F1F5F2;
+        --dm-sub: #98A69A;
+        --dm-track: #2B3A30;
+        --dm-accent: #FFE082;
+        --dm-btn-bg: #D97724;
+        --dm-btn-fg: #FFFFFF;
+      }
+    }
+    #app-loading-logo {
+      width: 76px;
+      height: 76px;
+      border-radius: 20px;
+      box-shadow: 0 10px 26px rgba(20, 36, 25, 0.18), 0 2px 6px rgba(20, 36, 25, 0.10);
+      border: 2px solid rgba(217, 119, 36, 0.25);
+      margin-bottom: 16px;
+    }
+    #app-loading-title {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 21px;
+      font-weight: 700;
+      color: var(--dm-title);
+      margin-bottom: 4px;
+      letter-spacing: -0.3px;
+    }
+    #app-loading-subtitle {
+      font-size: 12.5px;
+      color: var(--dm-sub);
+      margin-bottom: 18px;
+      font-weight: 500;
+    }
+    #loading-spinner {
+      width: 28px;
+      height: 28px;
+      border: 3px solid var(--dm-track);
+      border-top-color: var(--dm-accent);
+      border-radius: 50%;
+      animation: dm-spin 0.8s linear infinite;
+      margin-bottom: 10px;
+    }
+    #loading-text {
+      font-size: 12.5px;
+      color: var(--dm-sub);
+      font-weight: 500;
+    }
+    #loading-fallback-btn {
+      background-color: var(--dm-btn-bg);
+      color: var(--dm-btn-fg);
+      border: none;
+      border-radius: 10px;
+      padding: 9px 20px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
     }
     @keyframes dm-spin { to { transform: rotate(360deg); } }
   </style>
 </head>
 <body>
   <!-- Glavni loading ekran tokom inicijalizacije Flutter motora i preuzimanja resursa -->
-  <div id="app-loading-screen" style="position:fixed;top:0;left:0;width:100%;height:100%;background-color:#ffffff;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:9999;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased;">
-    <img src="icons/Icon-192.png" alt="Domaći Market" width="72" height="72" style="width:72px;height:72px;border-radius:18px;box-shadow:0 6px 16px rgba(0,0,0,0.08);margin-bottom:16px;">
-    <div style="font-size:18px;font-weight:700;color:#1B5E20;margin-bottom:12px;letter-spacing:-0.2px;">Domaći Market</div>
-    <div id="loading-spinner" style="width:28px;height:28px;border:3px solid #E8F5E9;border-top-color:#1B5E20;border-radius:50%;animation:dm-spin 0.8s linear infinite;margin-bottom:10px;"></div>
-    <div id="loading-text" style="font-size:13px;color:#555555;font-weight:500;">Učitavanje...</div>
+  <div id="app-loading-screen">
+    <img id="app-loading-logo" src="icons/Icon-192.png" alt="Domaći Market" width="76" height="76">
+    <div id="app-loading-title">Domaći Market</div>
+    <div id="app-loading-subtitle">Direktno sa srpskih gazdinstava</div>
+    <div id="loading-spinner"></div>
+    <div id="loading-text">Učitavanje...</div>
     <div id="loading-fallback" style="display:none;margin-top:16px;text-align:center;padding:0 20px;">
-      <p style="font-size:12px;color:#777777;margin:0 0 10px 0;">Učitavanje traje duže nego obično.</p>
-      <button type="button" onclick="window.location.reload(true)" style="background-color:#1B5E20;color:#ffffff;border:none;border-radius:8px;padding:8px 18px;font-size:13px;font-weight:600;cursor:pointer;">Osveži stranicu</button>
+      <p style="font-size:12px;color:var(--dm-sub);margin:0 0 10px 0;">Učitavanje traje duže nego obično.</p>
+      <button id="loading-fallback-btn" type="button" onclick="window.location.reload(true)">Osveži stranicu</button>
     </div>
   </div>
   <script>

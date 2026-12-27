@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../constants/amazon_theme.dart';
+import '../../core/design_system.dart';
 import '../../core/haptic.dart';
 import '../../models/classified_ad_model.dart';
 import 'classified_ad_card_media.dart';
@@ -28,6 +28,7 @@ class ClassifiedAdCard extends StatefulWidget {
 
 class _ClassifiedAdCardState extends State<ClassifiedAdCard> {
   bool _isHovered = false;
+  bool _isPressed = false;
 
   String _formatPriceNumber(double price) {
     if (price >= 1000) {
@@ -42,57 +43,67 @@ class _ClassifiedAdCardState extends State<ClassifiedAdCard> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
     final ad = widget.ad;
 
     final cardBg = isDark ? AmazonColors.darkCard : AmazonColors.cardWhite;
     final borderColor = _isHovered
-        ? AmazonColors.amberDark
+        ? AmazonColors.amber.withValues(alpha: 0.9)
         : (ad.isCurrentlyFeatured
             ? AmazonColors.amber
             : (isDark ? AmazonColors.darkBorder : AmazonColors.borderGray));
 
-    final borderRadius = BorderRadius.circular(10);
+    final borderRadius = BorderRadius.circular(AppDesign.radiusL);
+    final shadows = [
+      ...AmazonColors.getCardShadow(context, isHovered: _isHovered),
+      if (ad.isCurrentlyFeatured)
+        BoxShadow(
+          color: AmazonColors.amber.withValues(
+            alpha: _isHovered ? 0.24 : 0.12,
+          ),
+          blurRadius: _isHovered ? 16 : 10,
+          offset: const Offset(0, 3),
+        ),
+    ];
 
     return MouseRegion(
       onEnter: (_) => setState(() => _isHovered = true),
       onExit: (_) => setState(() => _isHovered = false),
       cursor: SystemMouseCursors.click,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 180),
-        curve: Curves.easeOutCubic,
-        transform: Matrix4.translationValues(0, _isHovered ? -4 : 0, 0),
-        decoration: BoxDecoration(
-          color: cardBg,
-          borderRadius: borderRadius,
-          border: Border.all(
-            color: borderColor,
-            width: ad.isCurrentlyFeatured ? 1.4 : (_isHovered ? 1.2 : 1.0),
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: isDark
-                  ? (ad.isCurrentlyFeatured
-                      ? AmazonColors.amber.withValues(alpha: _isHovered ? 0.25 : 0.1)
-                      : Colors.black.withValues(alpha: _isHovered ? 0.4 : 0.15))
-                  : (ad.isCurrentlyFeatured
-                      ? AmazonColors.amber.withValues(alpha: _isHovered ? 0.2 : 0.08)
-                      : Colors.black.withValues(alpha: _isHovered ? 0.09 : 0.025)),
-              blurRadius: _isHovered ? 10 : 4,
-              offset: Offset(0, _isHovered ? 4 : 1),
+      child: AnimatedScale(
+        scale: _isPressed ? 0.98 : 1.0,
+        duration: reduceMotion
+            ? Duration.zero
+            : const Duration(milliseconds: 120),
+        curve: Curves.easeOut,
+        child: AnimatedContainer(
+          duration: reduceMotion
+              ? Duration.zero
+              : const Duration(milliseconds: 200),
+          curve: Curves.easeOutCubic,
+          transform: Matrix4.translationValues(0, _isHovered ? -4 : 0, 0),
+          decoration: BoxDecoration(
+            color: cardBg,
+            borderRadius: borderRadius,
+            border: Border.all(
+              color: borderColor,
+              width: ad.isCurrentlyFeatured ? 1.5 : (_isHovered ? 1.2 : 1.0),
             ),
-          ],
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: () {
-            AppHaptics.light();
-            if (widget.onTap != null) {
-              widget.onTap!();
-            } else {
-              context.push('/classifieds/ad/${ad.id}');
-            }
-          },
+            boxShadow: shadows,
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTapDown: (_) => setState(() => _isPressed = true),
+            onTapUp: (_) => setState(() => _isPressed = false),
+            onTapCancel: () => setState(() => _isPressed = false),
+            onTap: () {
+              AppHaptics.light();
+              if (widget.onTap != null) {
+                widget.onTap!();
+              } else {
+                context.push('/classifieds/ad/${ad.id}');
+              }
+            },
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -276,6 +287,7 @@ class _ClassifiedAdCardState extends State<ClassifiedAdCard> {
           ),
         ),
       ),
+    ),
     );
   }
 

@@ -76,13 +76,14 @@ class HomeMobileAppBar extends StatelessWidget implements PreferredSizeWidget {
                 Text(
                   AppConstants.appName,
                   maxLines: 1,
-                  style: TextStyle(
-                    fontWeight: FontWeight.w900,
-                    fontSize: 18,
-                    letterSpacing: -0.5,
-                    color: isDark
+                  style: AppFonts.display(
+                    isDark
                         ? AmazonColors.darkTextPrimary
                         : AmazonColors.textPrimary,
+                    fontSize: 18,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: -0.4,
+                    height: 1.15,
                   ),
                 ),
                 const SizedBox(width: 6),
@@ -96,23 +97,42 @@ class HomeMobileAppBar extends StatelessWidget implements PreferredSizeWidget {
         if (isGuest)
           Padding(
             padding: const EdgeInsets.only(right: 2),
-            child: FilledButton(
-              onPressed: () => context.push('/login?tab=register'),
-              style: FilledButton.styleFrom(
-                backgroundColor:
-                    isDark ? AmazonColors.green : const Color(0xFF245938),
-                foregroundColor: Colors.white,
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                minimumSize: const Size(0, 32),
-                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(8),
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: isDark
+                      ? const [AmazonColors.green, Color(0xFF1F5E24)]
+                      : const [AmazonColors.link, AmazonColors.darkNavy],
                 ),
+                borderRadius: BorderRadius.circular(9),
+                boxShadow: [
+                  BoxShadow(
+                    color: AmazonColors.darkNavy.withValues(alpha: 0.22),
+                    blurRadius: 6,
+                    offset: const Offset(0, 2),
+                  ),
+                ],
               ),
-              child: const Text(
-                'Registruj se',
-                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+              child: FilledButton(
+                onPressed: () => context.push('/login?tab=register'),
+                style: FilledButton.styleFrom(
+                  backgroundColor: Colors.transparent,
+                  foregroundColor: Colors.white,
+                  shadowColor: Colors.transparent,
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
+                  minimumSize: const Size(0, 32),
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(9),
+                  ),
+                ),
+                child: const Text(
+                  'Registruj se',
+                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+                ),
               ),
             ),
           ),

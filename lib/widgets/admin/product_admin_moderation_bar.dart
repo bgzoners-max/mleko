@@ -101,8 +101,12 @@ class _ProductAdminModerationBarState extends State<ProductAdminModerationBar> {
         ? (isDark ? AmazonColors.darkCard : const Color(0xFFFFF8E1))
         : (isDark ? const Color(0xFF3B1A1A) : const Color(0xFFFFEBEE));
     final borderColor = available
-        ? (isDark ? AmazonColors.darkBorder : Colors.orange.shade300)
-        : (isDark ? Colors.red.shade700 : Colors.red.shade300);
+        ? (isDark
+            ? AmazonColors.amber.withValues(alpha: 0.45)
+            : AmazonColors.amber.withValues(alpha: 0.5))
+        : (isDark
+            ? AmazonColors.badgeRed.withValues(alpha: 0.7)
+            : AmazonColors.badgeRed.withValues(alpha: 0.45));
 
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
@@ -124,7 +128,9 @@ class _ProductAdminModerationBarState extends State<ProductAdminModerationBar> {
               Icon(
                 Icons.admin_panel_settings_outlined,
                 size: 20,
-                color: available ? Colors.orange.shade700 : Colors.red.shade400,
+                color: available
+                    ? AmazonColors.getAmber(context)
+                    : AmazonColors.getDealRed(context),
               ),
               const SizedBox(width: 8),
               Flexible(

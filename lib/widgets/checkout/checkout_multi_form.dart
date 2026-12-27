@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../constants/amazon_theme.dart';
 import '../../core/haptic.dart';
 import '../../models/order_item_model.dart';
 import '../../models/user_model.dart';
@@ -506,7 +507,7 @@ class _CheckoutMultiFormState extends State<CheckoutMultiForm> {
             content: Text(
               'Porudžbina je sačuvana offline. Biće poslata čim se uspostavi internet veza.',
             ),
-            backgroundColor: Colors.orange,
+            backgroundColor: AmazonColors.amberHover,
             duration: Duration(seconds: 4),
           ),
         );
@@ -585,7 +586,10 @@ class _CheckoutMultiFormState extends State<CheckoutMultiForm> {
                     const SizedBox(height: 8),
                     Text(
                       _deliveryRestrictionMessage!,
-                      style: TextStyle(color: Colors.orange.shade800),
+                      style: TextStyle(
+                        color: AmazonColors.getAmber(context),
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                   ],
                   const SizedBox(height: 16),

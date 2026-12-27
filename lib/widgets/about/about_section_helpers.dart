@@ -193,21 +193,21 @@ Widget aboutPillTag(BuildContext context, IconData icon, String text) {
       color: isDark ? const Color(0xFF1B241E) : const Color(0xFFE8EFEA),
       borderRadius: BorderRadius.circular(20),
       border: Border.all(
-        color: const Color(0xFF245938).withValues(alpha: 0.3),
+        color: AmazonColors.getLink(context).withValues(alpha: 0.35),
         width: 0.8,
       ),
     ),
     child: Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(icon, size: 14, color: const Color(0xFF245938)),
+        Icon(icon, size: 14, color: AmazonColors.getLink(context)),
         const SizedBox(width: 6),
         Text(
           text,
           style: TextStyle(
             fontSize: 12,
             fontWeight: FontWeight.w700,
-            color: isDark ? const Color(0xFF99D19C) : const Color(0xFF1B5E20),
+            color: AmazonColors.getLink(context),
           ),
         ),
       ],

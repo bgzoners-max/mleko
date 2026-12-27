@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
-import '../../constants/amazon_theme.dart';
+import '../../core/design_system.dart';
 import '../../core/haptic.dart';
 import '../../core/responsive.dart';
 import '../../models/product_model.dart';
@@ -74,17 +74,9 @@ class _ProductInfoSectionState extends State<ProductInfoSection> {
       padding: EdgeInsets.all(isDesktop ? 20 : 16),
       decoration: BoxDecoration(
         color: isDark ? AmazonColors.darkCard : AmazonColors.cardWhite,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(
-          color: isDark ? AmazonColors.darkBorder : AmazonColors.borderGray,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.03),
-            blurRadius: 10,
-            offset: const Offset(0, 3),
-          ),
-        ],
+        borderRadius: BorderRadius.circular(AppDesign.radiusL),
+        border: Border.all(color: AmazonColors.getBorder(context)),
+        boxShadow: AmazonColors.getCardShadow(context),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -117,6 +109,15 @@ class _ProductInfoSectionState extends State<ProductInfoSection> {
                       style: OutlinedButton.styleFrom(
                         visualDensity: VisualDensity.compact,
                         minimumSize: const Size(34, 32),
+                        backgroundColor: isFavorite
+                            ? const Color(0xFFE04F44).withValues(alpha: 0.12)
+                            : null,
+                        side: isFavorite
+                            ? BorderSide(
+                                color: const Color(0xFFE04F44)
+                                    .withValues(alpha: 0.45),
+                              )
+                            : null,
                         padding:
                             const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
                         shape: RoundedRectangleBorder(
@@ -125,7 +126,7 @@ class _ProductInfoSectionState extends State<ProductInfoSection> {
                       child: Icon(
                         isFavorite ? Icons.favorite : Icons.favorite_border,
                         size: 16,
-                        color: isFavorite ? Colors.red : null,
+                        color: isFavorite ? const Color(0xFFE04F44) : null,
                       ),
                     ),
                   ),
@@ -159,14 +160,12 @@ class _ProductInfoSectionState extends State<ProductInfoSection> {
           const SizedBox(height: 8),
           Text(
             product.baseName,
-            style: TextStyle(
+            style: AppFonts.display(
+              AmazonColors.getTextPrimary(context),
               fontSize: isDesktop ? 24 : 20,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w700,
+              height: 1.22,
               letterSpacing: -0.3,
-              color: isDark
-                  ? AmazonColors.darkTextPrimary
-                  : AmazonColors.textPrimary,
-              height: 1.2,
             ),
           ),
           const SizedBox(height: 8),

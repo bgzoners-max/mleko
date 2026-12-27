@@ -1,17 +1,19 @@
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:geolocator/geolocator.dart';
-import 'package:go_router/go_router.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../constants/amazon_theme.dart';
 import '../core/map_tiles.dart';
 import '../core/responsive.dart';
 import '../widgets/app_back_button.dart';
-import '../constants/amazon_theme.dart';
+import '../widgets/map/seller_map_marker.dart';
+import '../widgets/map/seller_map_preview_sheet.dart';
 import '../widgets/navigation/desktop_header.dart';
 
-/// Mapa seoskih gazdinstava – prikazuje domaćinstva na mapi sa interaktivnim profilima i geolokacijom.
+/// Mapa seoskih gazdinstava – prikazuje domaćinstva na mapi sa avatar-pinovima,
+/// živim pregledom ponude i geolokacijom.
 class SellersMapScreen extends StatefulWidget {
   const SellersMapScreen({super.key});
 
@@ -31,7 +33,9 @@ class _SellersMapScreenState extends State<SellersMapScreen> {
     super.initState();
     _sellersFuture = Supabase.instance.client
         .from('public_profiles')
-        .select('id, farm_name, location, city, lat, lng, profile_image_url')
+        .select(
+          'id, farm_name, location, city, lat, lng, profile_image_url, is_verified, seller_story',
+        )
         .eq('role', 'seller')
         .not('lat', 'is', null)
         .not('lng', 'is', null);
@@ -101,7 +105,7 @@ class _SellersMapScreenState extends State<SellersMapScreen> {
           ),
         );
       }
-    } catch (e) {
+    } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
@@ -115,123 +119,21 @@ class _SellersMapScreenState extends State<SellersMapScreen> {
   }
 
   void _showSellerPreview(BuildContext context, Map<String, dynamic> seller) {
-    final farmName =
-        (seller['farm_name'] ?? seller['location'] ?? 'Domaće gazdinstvo')
-            as String;
-    final locationText = (seller['city'] ?? seller['location'] ?? '') as String;
-    final imageUrl = seller['profile_image_url'] as String?;
-
     showModalBottomSheet<void>(
       context: context,
+      isScrollControlled: true,
+      backgroundColor: AmazonColors.getCardSurface(context),
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
       ),
-      builder: (context) {
-        return Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: Breakpoints.compactModalMaxWidth),
-            child: SafeArea(
-              child: Padding(
-                padding: const EdgeInsets.all(20),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Container(
-                      width: 36,
-                      height: 4,
-                      margin: const EdgeInsets.only(bottom: 16),
-                      decoration: BoxDecoration(
-                        color: Colors.grey.shade300,
-                        borderRadius: BorderRadius.circular(2),
-                      ),
-                    ),
-                    Row(
-                      children: [
-                        CircleAvatar(
-                          radius: 28,
-                          backgroundColor: Theme.of(context)
-                              .colorScheme
-                              .primary
-                              .withValues(alpha: 0.1),
-                          backgroundImage: imageUrl != null && imageUrl.isNotEmpty
-                              ? CachedNetworkImageProvider(imageUrl)
-                              : null,
-                          child: imageUrl == null || imageUrl.isEmpty
-                              ? Icon(Icons.storefront,
-                                  color: Theme.of(context).colorScheme.primary,
-                                  size: 28)
-                              : null,
-                        ),
-                        const SizedBox(width: 16),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                farmName,
-                                style: Theme.of(context)
-                                    .textTheme
-                                    .titleMedium
-                                    ?.copyWith(fontWeight: FontWeight.bold),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                              if (locationText.isNotEmpty) ...[
-                                const SizedBox(height: 4),
-                                Row(
-                                  children: [
-                                    Icon(Icons.location_on_outlined,
-                                        size: 16, color: Colors.grey.shade600),
-                                    const SizedBox(width: 4),
-                                    Expanded(
-                                      child: Text(
-                                        locationText,
-                                        style: TextStyle(
-                                            color: Colors.grey.shade600,
-                                            fontSize: 13),
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ],
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 20),
-                    SizedBox(
-                      width: double.infinity,
-                      child: FilledButton.icon(
-                        onPressed: () {
-                          Navigator.pop(context);
-                          context.push('/seller/${seller['id']}');
-                        },
-                        icon: const Icon(Icons.store),
-                        label: const Text('Pogledaj profil i ponudu'),
-                        style: FilledButton.styleFrom(
-                          padding: const EdgeInsets.symmetric(vertical: 14),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        );
-      },
+      builder: (_) => SellerMapPreviewSheet(seller: seller),
     );
   }
 
   @override
   Widget build(BuildContext context) {
     final isDesktop = Breakpoints.isDesktop(context);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
       appBar: isDesktop
@@ -254,13 +156,18 @@ class _SellersMapScreenState extends State<SellersMapScreen> {
       floatingActionButton: FloatingActionButton(
         onPressed: _locatingUser ? null : _goToMyLocation,
         tooltip: 'Moja lokacija',
+        backgroundColor: isDark ? AmazonColors.darkCard : AmazonColors.darkNavy,
+        foregroundColor: AmazonColors.amberLight,
         child: _locatingUser
             ? const SizedBox(
-                width: 24,
-                height: 24,
-                child: CircularProgressIndicator(strokeWidth: 2.5),
+                width: 22,
+                height: 22,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2.5,
+                  color: AmazonColors.amberLight,
+                ),
               )
-            : const Icon(Icons.my_location),
+            : const Icon(Icons.my_location_rounded),
       ),
       body: Column(
         children: [
@@ -276,12 +183,19 @@ class _SellersMapScreenState extends State<SellersMapScreen> {
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          Icon(Icons.error_outline,
-                              size: 48, color: Colors.red.shade400),
+                          Icon(
+                            Icons.error_outline,
+                            size: 48,
+                            color: Colors.red.shade400,
+                          ),
                           const SizedBox(height: 16),
-                          Text('Greška pri učitavanju: ${snap.error}',
-                              textAlign: TextAlign.center,
-                              style: TextStyle(color: Colors.grey.shade700)),
+                          Text(
+                            'Greška pri učitavanju: ${snap.error}',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              color: AmazonColors.getTextSecondary(context),
+                            ),
+                          ),
                         ],
                       ),
                     ),
@@ -297,15 +211,26 @@ class _SellersMapScreenState extends State<SellersMapScreen> {
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Icon(Icons.map_outlined,
-                            size: 64, color: Colors.grey.shade400),
+                        Icon(
+                          Icons.map_outlined,
+                          size: 64,
+                          color: AmazonColors.getTextSecondary(context),
+                        ),
                         const SizedBox(height: 16),
-                        Text('Još uvek nema ucrtanih gazdinstava na mapi',
-                            style: TextStyle(color: Colors.grey.shade600)),
+                        Text(
+                          'Još uvek nema ucrtanih gazdinstava na mapi',
+                          style: TextStyle(
+                            color: AmazonColors.getTextSecondary(context),
+                          ),
+                        ),
                         const SizedBox(height: 8),
-                        Text('Gazdinstva mogu dodati koordinate u svom profilu',
-                            style: TextStyle(
-                                color: Colors.grey.shade500, fontSize: 12)),
+                        Text(
+                          'Gazdinstva mogu dodati koordinate u svom profilu',
+                          style: TextStyle(
+                            color: AmazonColors.getTextSecondary(context),
+                            fontSize: 12,
+                          ),
+                        ),
                       ],
                     ),
                   );
@@ -321,47 +246,18 @@ class _SellersMapScreenState extends State<SellersMapScreen> {
                   final lat = _parseDouble(e['lat'])!;
                   final lng = _parseDouble(e['lng'])!;
                   final farmName =
-                      (e['farm_name'] ?? e['location'] ?? '') as String;
+                      (e['farm_name'] ?? e['location'] ?? '').toString();
 
                   return Marker(
                     point: LatLng(lat, lng),
-                    width: 80,
-                    height: 64,
-                    child: GestureDetector(
+                    width: 140,
+                    height: 76,
+                    alignment: Alignment.bottomCenter,
+                    child: SellerMapMarker(
+                      farmName: farmName,
+                      imageUrl: e['profile_image_url'] as String?,
+                      isVerified: e['is_verified'] == true,
                       onTap: () => _showSellerPreview(context, e),
-                      child: Column(
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 6, vertical: 2),
-                            decoration: BoxDecoration(
-                              color: Colors.white,
-                              borderRadius: BorderRadius.circular(10),
-                              boxShadow: const [
-                                BoxShadow(
-                                  color: Colors.black26,
-                                  blurRadius: 4,
-                                  offset: Offset(0, 2),
-                                ),
-                              ],
-                            ),
-                            child: Text(
-                              farmName,
-                              style: const TextStyle(
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.bold,
-                                  color: Colors.black87),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                          Icon(
-                            Icons.location_on,
-                            color: Theme.of(context).colorScheme.primary,
-                            size: 36,
-                          ),
-                        ],
-                      ),
                     ),
                   );
                 }).toList();
@@ -372,7 +268,7 @@ class _SellersMapScreenState extends State<SellersMapScreen> {
                       mapController: _mapController,
                       options: const MapOptions(
                         initialCenter: _srbijaCentar,
-                        initialZoom: 6.5,
+                        initialZoom: 6.7,
                       ),
                       children: [
                         AppMapTiles.buildTileLayer(),
@@ -381,12 +277,15 @@ class _SellersMapScreenState extends State<SellersMapScreen> {
                         AppMapTiles.buildAttribution(),
                       ],
                     ),
-                    if (isDesktop)
-                      Positioned(
-                        top: 16,
-                        left: 20,
-                        child: _buildDesktopMapControls(context, validSellers),
+                    Positioned(
+                      top: isDesktop ? 16 : 12,
+                      left: isDesktop ? 20 : 12,
+                      child: _buildMapOverlayPill(
+                        context,
+                        validSellers,
+                        compact: !isDesktop,
                       ),
+                    ),
                   ],
                 );
               },
@@ -397,58 +296,73 @@ class _SellersMapScreenState extends State<SellersMapScreen> {
     );
   }
 
-  Widget _buildDesktopMapControls(
+  Widget _buildMapOverlayPill(
     BuildContext context,
-    List<Map<String, dynamic>> sellers,
-  ) {
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
+    List<Map<String, dynamic>> sellers, {
+    required bool compact,
+  }) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+      padding: EdgeInsets.symmetric(
+        horizontal: compact ? 12 : 16,
+        vertical: compact ? 7 : 10,
+      ),
       decoration: BoxDecoration(
-        color: (isDark ? const Color(0xFF1B241D) : Colors.white)
+        color: (isDark ? AmazonColors.darkCard : Colors.white)
             .withValues(alpha: 0.94),
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
-          color: isDark ? Colors.white12 : Colors.black12,
+          color: AmazonColors.getBorder(context),
         ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: isDark ? 0.4 : 0.1),
-            blurRadius: 10,
-            offset: const Offset(0, 3),
-          ),
-        ],
+        boxShadow: AmazonColors.getCardShadow(context),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(Icons.storefront_rounded,
-              color: isDark ? AmazonColors.lightGreen : const Color(0xFF2E7D32), size: 20),
-          const SizedBox(width: 8),
-          Text(
-            '${sellers.length} seoskih gazdinstava',
-            style: const TextStyle(
-              fontWeight: FontWeight.bold,
-              fontSize: 13,
+          Container(
+            width: compact ? 24 : 28,
+            height: compact ? 24 : 28,
+            decoration: BoxDecoration(
+              color: AmazonColors.darkNavy,
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Icon(
+              Icons.storefront_rounded,
+              color: AmazonColors.amberLight,
+              size: compact ? 14 : 16,
             ),
           ),
-          const SizedBox(width: 14),
+          const SizedBox(width: 8),
+          Text(
+            compact
+                ? '${sellers.length} gazdinstava'
+                : '${sellers.length} seoskih gazdinstava',
+            style: TextStyle(
+              fontWeight: FontWeight.w800,
+              fontSize: compact ? 12 : 13,
+              color: AmazonColors.getTextPrimary(context),
+            ),
+          ),
+          SizedBox(width: compact ? 10 : 14),
           FilledButton.tonalIcon(
             style: FilledButton.styleFrom(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              padding: EdgeInsets.symmetric(
+                horizontal: compact ? 9 : 12,
+                vertical: 6,
+              ),
               minimumSize: Size.zero,
               tapTargetSize: MaterialTapTargetSize.shrinkWrap,
             ),
             onPressed: () => _fitBounds(sellers),
-            icon: const Icon(Icons.center_focus_strong, size: 16),
-            label: const Text('Centriraj sve',
-                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+            icon: const Icon(Icons.center_focus_strong, size: 15),
+            label: Text(
+              compact ? 'Sva' : 'Centriraj sve',
+              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+            ),
           ),
         ],
       ),
     );
   }
 }
-
