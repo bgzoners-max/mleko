@@ -3,7 +3,6 @@ import 'dart:ui' show PlatformDispatcher, PointerDeviceKind;
 
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart' show kDebugMode, kIsWeb, kReleaseMode;
-import 'package:flutter/services.dart' show FontLoader, rootBundle;
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:flutter/material.dart';
@@ -155,24 +154,9 @@ class _SyncFeedbackListenerState extends State<_SyncFeedbackListener> {
   Widget build(BuildContext context) => widget.child;
 }
 
-Future<void> _preloadLucideFont() async {
-  try {
-    final fontLoader = FontLoader('Lucide')
-      ..addFont(rootBundle.load('assets/fonts/lucide.ttf'));
-    await fontLoader.load();
-  } catch (e) {
-    LoggerService.warning('Lucide font preload skipped or failed: $e');
-  }
-}
-
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   AppImageCache.configureMemoryLimits();
-
-  // Preload Lucide font neblokirajuće na web-u kako ne bi odlagao runApp() za ~917 KB TTF.
-  if (kIsWeb) {
-    unawaited(_preloadLucideFont());
-  }
 
   // U release režimu za mobilne platforme isključujemo runtime fetching sa mreže radi offline rada.
   // Na webu dozvoljavamo runtime fallback kako nedostajuća varijanta fonta nikada ne bi
@@ -216,15 +200,7 @@ void main() async {
 /// inicijalizovan.
 bool _supabaseInitialized = false;
 
-/// Podize Firebase, Supabase, servise i providere, pa pokrece [runApp].
-///
-/// Izdvojena iz [main] kako bi bootstrap error ekran mogao da je bezbedno
-/// ponovo pozove („Pokušaj ponovo"):
-/// - `Firebase.initializeApp` je idempotentna (vraca postojecu aplikaciju),
-/// - `Supabase.initialize` je zasticena [_supabaseInitialized] guard-om,
-/// - `PushRouter` vec ima `!= null` guard-e protiv dupliranja FCM pretplata,
-/// - ponovni `runApp` po Flutter dokumentaciji menja prethodni widget tree.
-Future<void> bootstrapApp() async {
+Future<void> _initializeFirebaseServices() async {
   try {
     await Firebase.initializeApp(
       options: DefaultFirebaseOptions.currentPlatform,
@@ -254,10 +230,25 @@ Future<void> bootstrapApp() async {
       }
     }
   }
+}
 
-  // intl 'sr' simboli i AppSettings (samo SharedPreferences) nezavisni su od
-  // Supabase-a — pokrećemo ih istovremeno pa startup čeka najsporiju granu,
-  // umesto zbira svih koraka.
+/// Podize Firebase, Supabase, servise i providere, pa pokrece [runApp].
+///
+/// Izdvojena iz [main] kako bi bootstrap error ekran mogao da je bezbedno
+/// ponovo pozove („Pokušaj ponovo"):
+/// - `Firebase.initializeApp` je idempotentna (vraca postojecu aplikaciju),
+/// - `Supabase.initialize` je zasticena [_supabaseInitialized] guard-om,
+/// - `PushRouter` vec ima `!= null` guard-e protiv dupliranja FCM pretplata,
+/// - ponovni `runApp` po Flutter dokumentaciji menja prethodni widget tree.
+Future<void> bootstrapApp() async {
+  // Firebase, intl 'sr' simboli, AppSettings i Supabase su nezavisni —
+  // pokrećemo ih paralelno umesto sekvencijalno. Na webu Firebase ne blokira
+  // prvi frejm (`runApp`), jer Crashlytics nije aktivan na webu, a PushService
+  // može da se registruje u pozadini.
+  final firebaseReady = _initializeFirebaseServices();
+  if (kIsWeb) {
+    unawaited(firebaseReady);
+  }
   final intlReady = initializeDateFormatting('sr', null);
   final appSettings = AppSettingsProvider();
   final appSettingsReady = appSettings.ensureLoaded();
@@ -281,6 +272,10 @@ Future<void> bootstrapApp() async {
       supabaseInitError = e;
       LoggerService.error('Supabase initialization failed', e, stackTrace: st);
     }
+  }
+
+  if (!kIsWeb) {
+    await firebaseReady;
   }
 
   try {

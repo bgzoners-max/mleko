@@ -1,5 +1,6 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../core/serbian_city_coordinates.dart';
 import '../../models/user_model.dart';
 import '../../models/app_error.dart';
 
@@ -165,8 +166,26 @@ class UsersService {
         if (user.profileImageUrl != previous.profileImageUrl) {
           updateData['profile_image_url'] = user.profileImageUrl;
         }
-        if (user.lat != previous.lat) updateData['lat'] = user.lat;
-        if (user.lng != previous.lng) updateData['lng'] = user.lng;
+        if (user.lat != previous.lat) {
+          updateData['lat'] = user.lat;
+        }
+        if (user.lng != previous.lng) {
+          updateData['lng'] = user.lng;
+        }
+        // Ako prodavac nema koordinate na mapi, a menja grad/lokaciju, automatski
+        // popuni približne koordinate mesta da gazdinstvo bude vidljivo na mapi.
+        if (user.isSeller &&
+            user.lat == null &&
+            user.lng == null &&
+            (user.city != previous.city || user.location != previous.location)) {
+          final fallback =
+              SerbianCityCoordinates.resolve(user.city) ??
+              SerbianCityCoordinates.resolve(user.location);
+          if (fallback != null) {
+            updateData['lat'] = fallback.lat;
+            updateData['lng'] = fallback.lng;
+          }
+        }
         if (user.phonePublic != previous.phonePublic) {
           updateData['phone_public'] = user.phonePublic;
         }

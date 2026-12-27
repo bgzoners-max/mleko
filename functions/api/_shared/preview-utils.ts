@@ -130,7 +130,7 @@ export function normalizeImageUrl(
   imageUrl: string | null | undefined,
   baseUrl: string,
 ): string {
-  const fallback = `${baseUrl}/icons/Icon-512.png`;
+  const fallback = `${baseUrl}/og-banner.jpg`;
   if (!imageUrl || typeof imageUrl !== "string") return fallback;
 
   if (imageUrl.startsWith("http://") || imageUrl.startsWith("https://")) {

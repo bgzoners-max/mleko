@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../core/logger_service.dart';
 
+import '../../core/serbian_city_coordinates.dart';
 import '../../models/user_model.dart';
 import '../../models/app_error.dart';
 import '../../utils/email_validator.dart';
@@ -298,6 +299,8 @@ class AuthService {
               ? displayName.trim()
               : ((metaName != null && metaName.isNotEmpty) ? metaName : null);
 
+      final fallbackCoords = SerbianCityCoordinates.resolve(location);
+
       if (legalType != null ||
           displayName != null ||
           bpg != null ||
@@ -315,6 +318,8 @@ class AuthService {
             bpg: (bpg != null && bpg.trim().isNotEmpty) ? bpg.trim() : null,
             pib: (pib != null && pib.trim().isNotEmpty) ? pib.trim() : null,
             legalLiabilityAcceptedAt: legalLiabilityAcceptedAt,
+            lat: fallbackCoords?.lat,
+            lng: fallbackCoords?.lng,
             isGuest: false,
           );
         } else {
@@ -328,6 +333,8 @@ class AuthService {
             bpg: (bpg != null && bpg.trim().isNotEmpty) ? bpg.trim() : null,
             pib: (pib != null && pib.trim().isNotEmpty) ? pib.trim() : null,
             legalLiabilityAcceptedAt: legalLiabilityAcceptedAt,
+            lat: fallbackCoords?.lat,
+            lng: fallbackCoords?.lng,
             isGuest: false,
           );
         }
@@ -338,6 +345,8 @@ class AuthService {
           farmName: farmName,
           location: location,
           phone: phone,
+          lat: fallbackCoords?.lat,
+          lng: fallbackCoords?.lng,
           isGuest: false,
         );
       }

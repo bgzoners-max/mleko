@@ -6,6 +6,7 @@ import '../../utils/animations.dart';
 import 'category_grid.dart';
 import 'home_side_panel.dart';
 import 'map_card.dart';
+import 'mobile_hero_strip.dart';
 import 'sellers_near_you_section.dart';
 
 class HomeNarrowTopSection extends StatelessWidget {
@@ -38,6 +39,13 @@ class HomeNarrowTopSection extends StatelessWidget {
   Widget build(BuildContext context) {
     return Column(
       children: [
+        if (!isTabletLayout) ...[
+          const FadeInSlide(
+            delay: Duration(milliseconds: 60),
+            child: MobileHeroStrip(),
+          ),
+          SizedBox(height: compactSpacing),
+        ],
         Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [

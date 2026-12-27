@@ -196,7 +196,7 @@ export const onRequest: PagesFunction = async (context) => {
           description: "Pristup stranici na platformi Domaći Market.",
           previewUrl: noindexUrl,
           canonicalUrl: noindexUrl,
-          imageUrl: `${url.origin}/icons/Icon-512.png`,
+          imageUrl: `${url.origin}/og-banner.jpg`,
           robots: "noindex,nofollow",
           ogType: "website",
           omitRedirectFallback: true,

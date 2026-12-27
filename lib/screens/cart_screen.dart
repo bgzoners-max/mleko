@@ -30,6 +30,7 @@ class CartScreen extends StatefulWidget {
 class _CartScreenState extends State<CartScreen> {
   bool _loading = true;
   String? _error;
+  int _loadGeneration = 0;
   CartProvider? _cartProvider;
   Map<String, List<({ProductModel product, double quantity})>> _groupedItems =
       {};
@@ -64,6 +65,7 @@ class _CartScreenState extends State<CartScreen> {
   }
 
   Future<void> _loadData({bool showSpinner = false}) async {
+    final generation = ++_loadGeneration;
     if (showSpinner && mounted) {
       setState(() {
         _loading = true;
@@ -76,14 +78,14 @@ class _CartScreenState extends State<CartScreen> {
     try {
       grouped = await cart.getProductsGroupedBySeller();
     } catch (e) {
-      if (!mounted) return;
+      if (!mounted || generation != _loadGeneration) return;
       setState(() {
         _error = e.toString();
         _loading = false;
       });
       return;
     }
-    if (!mounted) return;
+    if (!mounted || generation != _loadGeneration) return;
 
     if (grouped.isEmpty) {
       setState(() {
@@ -105,7 +107,7 @@ class _CartScreenState extends State<CartScreen> {
           extra: {'error': e.toString()});
     }
 
-    if (!mounted) return;
+    if (!mounted || generation != _loadGeneration) return;
     setState(() {
       _groupedItems = grouped;
       _sellerProfiles = profilesMap;
@@ -133,13 +135,12 @@ class _CartScreenState extends State<CartScreen> {
     if (ok == true) {
       unawaited(AppHaptics.light());
       await cart.clear();
-      unawaited(_loadData());
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final cart = context.watch<CartProvider>();
+    final cart = context.read<CartProvider>();
     final isDesktop = Breakpoints.isDesktop(context);
 
     return Scaffold(
@@ -199,8 +200,9 @@ class _CartScreenState extends State<CartScreen> {
   Widget _buildCartList() {
     final isWide = Breakpoints.useTwoPaneLayout(context);
     final sellerIds = _groupedItems.keys.toList();
-    final cart = context.watch<CartProvider>();
-    final showGuestBanner = cart.hasMigratedFromGuest;
+    final cart = context.read<CartProvider>();
+    final showGuestBanner =
+        context.select<CartProvider, bool>((c) => c.hasMigratedFromGuest);
 
     if (isWide) {
       return Align(
