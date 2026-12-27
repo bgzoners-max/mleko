@@ -192,8 +192,7 @@ Deno.test("extractBearerToken i authorizePushRequest: pokrivaju sve autorizacion
     jwtSecret: "jwt-sec",
     verifyJwt: () => Promise.resolve({ role: "authenticated", sub: "user-1" }),
   })
-  assert(userJwt.ok && !userJwt.isSystemOrAdmin)
-  assertEquals(userJwt.callerUid, "user-1")
+  assert(!userJwt.ok && userJwt.status === 403)
 
   const adminJwt = await authorizePushRequest({
     authHeader: "Bearer admin-jwt",

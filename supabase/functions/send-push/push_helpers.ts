@@ -162,14 +162,12 @@ export function evaluateJwtClaims(
     if (isAdmin) {
       return { ok: true, isSystemOrAdmin: true, callerUid }
     }
-    if (callerUid) {
-      return { ok: true, isSystemOrAdmin: false, callerUid }
-    }
     return {
       ok: false,
-      status: 401,
-      error: "Unauthorized: invalid user claim",
-      logMessage: "FCM: Odbijen zahtev - authenticated JWT bez validnog sub claim-a",
+      status: 403,
+      error: "Forbidden: push dispatch requires service_role or admin",
+      logMessage:
+        "FCM: Odbijen direktan zahtev običnog authenticated korisnika (dozvoljen samo service_role/admin)",
     }
   }
   return {
@@ -179,6 +177,21 @@ export function evaluateJwtClaims(
     logMessage:
       `FCM: Neovlašćen pristup sa role '${String(role)}' umesto 'service_role' ili 'authenticated'`,
   }
+}
+
+async function timingSafeEquals(a: string, b: string): Promise<boolean> {
+  const enc = new TextEncoder()
+  const [hashA, hashB] = await Promise.all([
+    crypto.subtle.digest("SHA-256", enc.encode(a)),
+    crypto.subtle.digest("SHA-256", enc.encode(b)),
+  ])
+  const bytesA = new Uint8Array(hashA)
+  const bytesB = new Uint8Array(hashB)
+  let diff = 0
+  for (let i = 0; i < bytesA.length; i++) {
+    diff |= bytesA[i] ^ bytesB[i]
+  }
+  return diff === 0 && a.length === b.length
 }
 
 /**
@@ -200,7 +213,10 @@ export async function authorizePushRequest(params: {
     }
   }
 
-  if (params.expectedServiceKey && token === params.expectedServiceKey) {
+  if (
+    params.expectedServiceKey &&
+    await timingSafeEquals(token, params.expectedServiceKey)
+  ) {
     return { ok: true, isSystemOrAdmin: true, callerUid: null }
   }
 

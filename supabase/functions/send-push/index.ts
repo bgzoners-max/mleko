@@ -221,20 +221,11 @@ Deno.serve(async (req) => {
       type: fcmData.type,
     })
 
-    // Bezbednosna provera: Običan korisnik sme slati push notifikaciju ISKLJUČIVO sebi (request.auth.uid === user_id)
+    // Bezbednosna provera: samo service_role/admin (ili dozvoljen self-send) sme slati push
     if (!canSendPushToTarget({ isSystemOrAdmin, callerUid, targetUserId: user_id })) {
       log("warn", "FCM: Odbijen pokušaj slanja notifikacije drugom korisniku", {
         callerUid: shortId(callerUid),
         targetUserId: shortId(user_id),
-      })
-      await writeDeliveryLog({
-        userId: user_id,
-        title,
-        type: fcmData.type,
-        tokenCount: 0,
-        sentCount: 0,
-        status: "invalid_request",
-        errors: ["Forbidden: cannot send push notifications to other users"],
       })
       return new Response(
         JSON.stringify({ error: "Forbidden: cannot send push notifications to other users" }),
