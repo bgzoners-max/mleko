@@ -252,7 +252,10 @@ class _SellersMapScreenState extends State<SellersMapScreen> {
                     point: LatLng(lat, lng),
                     width: 140,
                     height: 76,
-                    alignment: Alignment.bottomCenter,
+                    // U flutter_map-u Alignment.topCenter postavlja ceo okvir markera
+                    // IZNAD koordinate, tako da donji vrh strelice pina tačno leži na
+                    // LatLng tački na svakom nivou zuma (bez pomeranja ka jugu pri odzumiranju).
+                    alignment: Alignment.topCenter,
                     child: SellerMapMarker(
                       farmName: farmName,
                       imageUrl: e['profile_image_url'] as String?,

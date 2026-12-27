@@ -124,6 +124,7 @@ class _MapPickerScreenState extends State<MapPickerScreen> {
                           point: _selectedPoint!,
                           width: 48,
                           height: 48,
+                          alignment: Alignment.topCenter,
                           child: Icon(
                             Icons.location_on,
                             color: Theme.of(context).colorScheme.primary,

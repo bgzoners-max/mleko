@@ -45,26 +45,28 @@ class _SellerMapMarkerState extends State<SellerMapMarker> {
     final hasImage =
         widget.imageUrl != null && widget.imageUrl!.trim().isNotEmpty;
 
-    return Semantics(
-      button: true,
-      label: 'Gazdinstvo ${widget.farmName}',
-      child: MouseRegion(
-        cursor: SystemMouseCursors.click,
-        onEnter: (_) => setState(() => _hovered = true),
-        onExit: (_) => setState(() => _hovered = false),
-        child: GestureDetector(
-          onTap: widget.onTap,
-          child: AnimatedScale(
-            scale: _hovered ? 1.08 : 1.0,
-            duration: reduceMotion
-                ? Duration.zero
-                : const Duration(milliseconds: 160),
-            curve: Curves.easeOutCubic,
-            alignment: Alignment.bottomCenter,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              mainAxisAlignment: MainAxisAlignment.end,
-              children: [
+    return Align(
+      alignment: Alignment.bottomCenter,
+      child: Semantics(
+        button: true,
+        label: 'Gazdinstvo ${widget.farmName}',
+        child: MouseRegion(
+          cursor: SystemMouseCursors.click,
+          onEnter: (_) => setState(() => _hovered = true),
+          onExit: (_) => setState(() => _hovered = false),
+          child: GestureDetector(
+            onTap: widget.onTap,
+            child: AnimatedScale(
+              scale: _hovered ? 1.08 : 1.0,
+              duration: reduceMotion
+                  ? Duration.zero
+                  : const Duration(milliseconds: 160),
+              curve: Curves.easeOutCubic,
+              alignment: Alignment.bottomCenter,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
                 ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 132),
                   child: Container(
@@ -164,6 +166,7 @@ class _SellerMapMarkerState extends State<SellerMapMarker> {
             ),
           ),
         ),
+      ),
       ),
     );
   }
