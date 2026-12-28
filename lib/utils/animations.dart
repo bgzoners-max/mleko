@@ -77,9 +77,11 @@ class PulseAnimation extends StatefulWidget {
   State<PulseAnimation> createState() => _PulseAnimationState();
 }
 
-class _PulseAnimationState extends State<PulseAnimation> with SingleTickerProviderStateMixin {
-  late AnimationController _controller;
-  late Animation<double> _animation;
+class _PulseAnimationState extends State<PulseAnimation>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+  late final Animation<double> _animation;
+  bool _animationsDisabled = false;
 
   @override
   void initState() {
@@ -87,10 +89,27 @@ class _PulseAnimationState extends State<PulseAnimation> with SingleTickerProvid
     _controller = AnimationController(
       vsync: this,
       duration: const Duration(seconds: 2),
-    )..repeat(reverse: true);
+    );
     _animation = Tween<double>(begin: 1.0, end: widget.scale).animate(
       CurvedAnimation(parent: _controller, curve: Curves.easeInOut),
     );
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final disabled = MediaQuery.disableAnimationsOf(context);
+    if (disabled != _animationsDisabled ||
+        (!disabled && !_controller.isAnimating)) {
+      _animationsDisabled = disabled;
+      if (disabled) {
+        _controller
+          ..stop()
+          ..value = 0.0;
+      } else {
+        _controller.repeat(reverse: true);
+      }
+    }
   }
 
   @override
@@ -101,6 +120,7 @@ class _PulseAnimationState extends State<PulseAnimation> with SingleTickerProvid
 
   @override
   Widget build(BuildContext context) {
+    if (_animationsDisabled) return widget.child;
     return ScaleTransition(
       scale: _animation,
       child: widget.child,

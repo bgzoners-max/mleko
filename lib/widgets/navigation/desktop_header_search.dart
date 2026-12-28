@@ -81,7 +81,7 @@ class _DesktopHeaderSearchState extends State<DesktopHeaderSearch> {
               Icons.search_rounded,
               size: 20,
               color: _isSearchFocused
-                  ? (isDark ? AmazonColors.lightGreen : AmazonColors.green)
+                  ? (isDark ? AmazonColors.amberLight : AmazonColors.amberHover)
                   : (isDark ? Colors.white60 : Colors.black45),
             ),
             const SizedBox(width: 10),

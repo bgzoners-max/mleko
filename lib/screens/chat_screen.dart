@@ -13,6 +13,7 @@ import '../models/order_model.dart';
 import '../providers/app_state.dart';
 import 'package:mleko/services/services.dart';
 import '../widgets/app_empty_state.dart';
+import '../widgets/rustic_illustration.dart';
 import '../widgets/app_error_retry.dart';
 import '../widgets/chat/chat_date_separator.dart';
 import '../widgets/chat/chat_input_area.dart';
@@ -530,6 +531,7 @@ class _ChatScreenState extends State<ChatScreen> {
 
                         if (messages.isEmpty) {
                           return AppEmptyState(
+                            motif: RusticMotif.messages,
                             icon: Icons.chat_bubble_outline,
                             title: 'Nema poruka',
                             subtitle: 'Započnite razgovor sa prodavcem.',

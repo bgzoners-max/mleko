@@ -21,6 +21,15 @@ enum RusticMotif {
 
   /// Rustična dostava (onboarding: preuzimanje, dostava ili dogovor).
   delivery,
+
+  /// Nema obaveštenja (rustična zvončica).
+  notifications,
+
+  /// Nema poruka / prazan razgovor (dva oblačića razgovora).
+  messages,
+
+  /// Nema omiljenih gazdinstava / proizvoda (toplo srce sa listićem).
+  favorites,
 }
 
 /// Topla, "ručno crtana" ilustracija u brend paleti (lan, zlato, terakota,
@@ -49,6 +58,9 @@ class RusticIllustration extends StatelessWidget {
           RusticMotif.search => _SearchPainter(isDark: isDark),
           RusticMotif.fullBasket => _FullBasketPainter(isDark: isDark),
           RusticMotif.delivery => _DeliveryPainter(isDark: isDark),
+          RusticMotif.notifications => _NotificationsPainter(isDark: isDark),
+          RusticMotif.messages => _MessagesPainter(isDark: isDark),
+          RusticMotif.favorites => _FavoritesPainter(isDark: isDark),
         },
       ),
     );
@@ -487,6 +499,181 @@ class _DeliveryPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _DeliveryPainter oldDelegate) =>
+      oldDelegate.isDark != isDark;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Nema obaveštenja (rustična zvončica)
+// ─────────────────────────────────────────────────────────────────────────────
+class _NotificationsPainter extends CustomPainter {
+  final bool isDark;
+  const _NotificationsPainter({required this.isDark});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final s = size.shortestSide;
+    final wood = _soft(AmazonColors.gold, isDark);
+    final amber = _soft(AmazonColors.amberLight, isDark);
+
+    final stroke = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = s * 0.032
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round
+      ..color = wood;
+    final fill = Paint()
+      ..style = PaintingStyle.fill
+      ..color = amber.withValues(alpha: isDark ? 0.22 : 0.28);
+
+    // Gornja alka zvona
+    canvas.drawCircle(Offset(s * 0.5, s * 0.22), s * 0.045, stroke);
+
+    // Telo zvona
+    final bell = Path()
+      ..moveTo(s * 0.26, s * 0.70)
+      ..quadraticBezierTo(s * 0.28, s * 0.28, s * 0.50, s * 0.27)
+      ..quadraticBezierTo(s * 0.72, s * 0.28, s * 0.74, s * 0.70)
+      ..lineTo(s * 0.80, s * 0.74)
+      ..lineTo(s * 0.20, s * 0.74)
+      ..close();
+    canvas
+      ..drawPath(bell, fill)
+      ..drawPath(bell, stroke)
+      // Klatno
+      ..drawArc(
+        Rect.fromCircle(center: Offset(s * 0.5, s * 0.74), radius: s * 0.075),
+        0,
+        math.pi,
+        false,
+        stroke,
+      );
+  }
+
+  @override
+  bool shouldRepaint(covariant _NotificationsPainter oldDelegate) =>
+      oldDelegate.isDark != isDark;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Nema poruka (dva topla oblačića razgovora)
+// ─────────────────────────────────────────────────────────────────────────────
+class _MessagesPainter extends CustomPainter {
+  final bool isDark;
+  const _MessagesPainter({required this.isDark});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final s = size.shortestSide;
+    final wood = _soft(AmazonColors.gold, isDark);
+    final green = _soft(AmazonColors.green, isDark);
+    final amber = _soft(AmazonColors.amberLight, isDark);
+
+    final backBubble = RRect.fromRectAndRadius(
+      Rect.fromLTWH(s * 0.34, s * 0.22, s * 0.50, s * 0.34),
+      Radius.circular(s * 0.10),
+    );
+    canvas
+      ..drawRRect(
+        backBubble,
+        Paint()
+          ..style = PaintingStyle.fill
+          ..color = green.withValues(alpha: isDark ? 0.24 : 0.20),
+      )
+      ..drawRRect(
+        backBubble,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = s * 0.028
+          ..color = green.withValues(alpha: 0.75),
+      );
+
+    final frontBubble = RRect.fromRectAndRadius(
+      Rect.fromLTWH(s * 0.16, s * 0.42, s * 0.54, s * 0.34),
+      Radius.circular(s * 0.10),
+    );
+    canvas
+      ..drawRRect(
+        frontBubble,
+        Paint()
+          ..style = PaintingStyle.fill
+          ..color = amber.withValues(alpha: isDark ? 0.24 : 0.28),
+      )
+      ..drawRRect(
+        frontBubble,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = s * 0.032
+          ..color = wood,
+      );
+
+    // Tri diskretne linije / tačke razgovora
+    final dotPaint = Paint()
+      ..style = PaintingStyle.fill
+      ..color = wood.withValues(alpha: 0.85);
+    for (final dx in [0.33, 0.43, 0.53]) {
+      canvas.drawCircle(Offset(s * dx, s * 0.59), s * 0.026, dotPaint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _MessagesPainter oldDelegate) =>
+      oldDelegate.isDark != isDark;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Nema omiljenih (srce sa zelenim listićem)
+// ─────────────────────────────────────────────────────────────────────────────
+class _FavoritesPainter extends CustomPainter {
+  final bool isDark;
+  const _FavoritesPainter({required this.isDark});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final s = size.shortestSide;
+    final terracotta = _soft(AmazonColors.dealRed, isDark);
+    final green = _soft(AmazonColors.green, isDark);
+
+    final heart = Path()
+      ..moveTo(s * 0.50, s * 0.80)
+      ..cubicTo(s * 0.16, s * 0.58, s * 0.16, s * 0.28, s * 0.35, s * 0.26)
+      ..cubicTo(s * 0.44, s * 0.25, s * 0.49, s * 0.32, s * 0.50, s * 0.37)
+      ..cubicTo(s * 0.51, s * 0.32, s * 0.56, s * 0.25, s * 0.65, s * 0.26)
+      ..cubicTo(s * 0.84, s * 0.28, s * 0.84, s * 0.58, s * 0.50, s * 0.80)
+      ..close();
+
+    canvas
+      ..drawPath(
+        heart,
+        Paint()
+          ..style = PaintingStyle.fill
+          ..color = terracotta.withValues(alpha: isDark ? 0.20 : 0.18),
+      )
+      ..drawPath(
+        heart,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = s * 0.032
+          ..strokeCap = StrokeCap.round
+          ..strokeJoin = StrokeJoin.round
+          ..color = terracotta.withValues(alpha: 0.85),
+      );
+
+    // Mali zeleni listić na vrhu
+    final leaf = Path()
+      ..moveTo(s * 0.53, s * 0.27)
+      ..quadraticBezierTo(s * 0.62, s * 0.14, s * 0.72, s * 0.20)
+      ..quadraticBezierTo(s * 0.63, s * 0.30, s * 0.53, s * 0.27)
+      ..close();
+    canvas.drawPath(
+      leaf,
+      Paint()
+        ..style = PaintingStyle.fill
+        ..color = green.withValues(alpha: 0.85),
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _FavoritesPainter oldDelegate) =>
       oldDelegate.isDark != isDark;
 }
 

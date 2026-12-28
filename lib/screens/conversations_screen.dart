@@ -10,6 +10,7 @@ import '../models/conversation_model.dart';
 import '../providers/app_state.dart';
 import 'package:mleko/services/services.dart';
 import '../widgets/app_empty_state.dart';
+import '../widgets/rustic_illustration.dart';
 import '../widgets/app_error_retry.dart';
 import '../widgets/app_back_button.dart';
 import '../widgets/auth/guest_auth_buttons.dart';
@@ -220,6 +221,7 @@ class _ConversationsScreenState extends State<ConversationsScreen>
                 height: constraints.maxHeight,
                 child: favoritesOnly
                     ? AppEmptyState(
+                        motif: RusticMotif.favorites,
                         icon: Icons.star_border,
                         title: 'Nema omiljenih',
                         subtitle:
@@ -229,6 +231,7 @@ class _ConversationsScreenState extends State<ConversationsScreen>
                         onCtaPressed: () => _tabController.animateTo(0),
                       )
                     : AppEmptyState(
+                        motif: RusticMotif.messages,
                         icon: Icons.chat_bubble_outline,
                         title: 'Nema poruka',
                         subtitle:

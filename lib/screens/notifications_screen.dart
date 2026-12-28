@@ -14,6 +14,7 @@ import '../models/notification_model.dart';
 import '../providers/app_state.dart';
 import 'package:mleko/services/services.dart';
 import '../widgets/app_empty_state.dart';
+import '../widgets/rustic_illustration.dart';
 import '../widgets/app_error_retry.dart';
 import '../widgets/app_back_button.dart';
 import '../widgets/notifications/notification_card.dart';
@@ -454,6 +455,7 @@ class _NotificationsScreenState extends State<NotificationsScreen>
                     ),
                     const Expanded(
                       child: AppEmptyState(
+                        motif: RusticMotif.notifications,
                         icon: Icons.notifications_none,
                         title: 'Nemate obaveštenja',
                         subtitle:

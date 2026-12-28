@@ -396,6 +396,9 @@ ThemeData buildAppTheme({bool compact = false, double fontScale = 1.0}) {
   return base.copyWith(
     scaffoldBackgroundColor: const Color(0xFFF8F6F0),
     canvasColor: Colors.white,
+    splashColor: AmazonColors.amber.withValues(alpha: 0.14),
+    highlightColor: AmazonColors.amber.withValues(alpha: 0.08),
+    focusColor: AmazonColors.amber.withValues(alpha: 0.18),
     appBarTheme: AppBarTheme(
       centerTitle: false,
       elevation: 0,
@@ -551,6 +554,9 @@ ThemeData buildAppDarkTheme({bool compact = false, double fontScale = 1.0}) {
         bottom: BorderSide(color: Color(0xFF2F3033), width: 1),
       ),
     ),
+    splashColor: AmazonColors.amber.withValues(alpha: 0.16),
+    highlightColor: AmazonColors.amber.withValues(alpha: 0.09),
+    focusColor: AmazonColors.amber.withValues(alpha: 0.22),
     tabBarTheme: TabBarThemeData(
       labelColor: Colors.white,
       unselectedLabelColor: const Color(0xFFD0D6CB),

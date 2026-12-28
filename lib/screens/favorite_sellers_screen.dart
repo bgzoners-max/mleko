@@ -6,6 +6,7 @@ import '../models/user_model.dart';
 import '../providers/app_state.dart';
 import 'package:mleko/services/services.dart';
 import '../widgets/app_empty_state.dart';
+import '../widgets/rustic_illustration.dart';
 import '../widgets/app_error_retry.dart';
 import '../widgets/app_back_button.dart';
 import '../widgets/skeleton.dart';
@@ -85,6 +86,7 @@ class _FavoriteSellersScreenState extends State<FavoriteSellersScreen> {
               final list = snap.data ?? [];
               if (list.isEmpty) {
                 return AppEmptyState(
+                  motif: RusticMotif.favorites,
                   icon: Icons.people_outline,
                   title: 'Ne pratite nijedno gazdinstvo',
                   subtitle:

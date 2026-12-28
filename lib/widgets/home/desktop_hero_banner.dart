@@ -6,27 +6,104 @@ import '../../core/design_system.dart';
 import '../../providers/app_settings_provider.dart';
 import '../../providers/classifieds_provider.dart';
 import '../../utils/animations.dart';
+import 'desktop_hero_badges.dart';
 
 /// Inspirativan, topao i moderan Desktop Hero Banner za Domaći Market.
 ///
 /// Prikazuje:
 /// 1. Autentičnu seosku fotografiju u pozadini sa toplim šumskim prelivom
-/// 2. Eyebrow bedž sa garancijom domaćeg porekla
-/// 3. Zanatski Bitter naslov i podnaslov misije platforme
-/// 4. Primarna CTA dugmad (Istraži hranu, Mali oglasi, Mapa gazdinstava)
-/// 5. 3 ključna stuba poverenja (100% Prirodno, Direktno od Proizvođača, Dostava/Preuzimanje)
-/// 6. Brze tagove / prečice za najtraženije domaće proizvode
-class DesktopHeroBanner extends StatelessWidget {
+/// 2. Sezonski pečat (rotoirani tag u gornjem levom uglu)
+/// 3. Eyebrow bedž sa garancijom domaćeg porekla
+/// 4. Zanatski Bitter naslov i podnaslov misije platforme
+/// 5. Primarna CTA dugmad (Istraži hranu, Mali oglasi, Mapa gazdinstava)
+/// 6. 3 ključna stuba poverenja (100% Prirodno, Direktno od Proizvođača, Dostava/Preuzimanje)
+/// 7. Brze tagove / prečice za najtraženije domaće proizvode
+///
+/// [scrollController] je opcionalan. Ako se prosledi, pozadinska slika
+/// prati skrol sa subtilnim parallax efektom. Ako se ne prosledi, slika
+/// ima subtilan auto-floating efekat.
+class DesktopHeroBanner extends StatefulWidget {
   final VoidCallback? onExploreFood;
   final VoidCallback? onExploreClassifieds;
   final ValueChanged<String>? onSearchTag;
+  final ScrollController? scrollController;
 
   const DesktopHeroBanner({
     super.key,
     this.onExploreFood,
     this.onExploreClassifieds,
     this.onSearchTag,
+    this.scrollController,
   });
+
+  @override
+  State<DesktopHeroBanner> createState() => _DesktopHeroBannerState();
+}
+
+class _DesktopHeroBannerState extends State<DesktopHeroBanner>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _floatController;
+  late final Animation<double> _floatAnimation;
+  double _scrollOffset = 0.0;
+  bool _animationsDisabled = false;
+
+  void _onScroll() {
+    final controller = widget.scrollController;
+    if (!mounted || controller == null || !controller.hasClients) return;
+    final nextOffset = controller.offset;
+    if ((nextOffset - _scrollOffset).abs() > 0.5) {
+      setState(() => _scrollOffset = nextOffset);
+    }
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _floatController = AnimationController(
+      vsync: this,
+      duration: const Duration(seconds: 6),
+    );
+    _floatAnimation = Tween<double>(begin: -6.0, end: 6.0).animate(
+      CurvedAnimation(parent: _floatController, curve: Curves.easeInOut),
+    );
+    widget.scrollController?.addListener(_onScroll);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final disabled = MediaQuery.disableAnimationsOf(context);
+    if (disabled != _animationsDisabled ||
+        (!disabled && !_floatController.isAnimating && widget.scrollController == null)) {
+      _animationsDisabled = disabled;
+      if (disabled || widget.scrollController != null) {
+        _floatController.stop();
+      } else {
+        _floatController.repeat(reverse: true);
+      }
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant DesktopHeroBanner oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.scrollController != widget.scrollController) {
+      oldWidget.scrollController?.removeListener(_onScroll);
+      widget.scrollController?.addListener(_onScroll);
+      if (widget.scrollController != null) {
+        _floatController.stop();
+      } else if (!_animationsDisabled && !_floatController.isAnimating) {
+        _floatController.repeat(reverse: true);
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    widget.scrollController?.removeListener(_onScroll);
+    _floatController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -48,19 +125,43 @@ class DesktopHeroBanner extends StatelessWidget {
         clipBehavior: Clip.antiAlias,
         child: Stack(
           children: [
-            // 1. Pozadinska fotografija srpskog gazdinstva
+            // 1. Pozadinska fotografija sa parallax / floating efektom (blagi overscale da nema prazne ivice)
             Positioned.fill(
-              child: Image.asset(
-                'assets/images/hero_farm_banner.webp',
-                fit: BoxFit.cover,
-                alignment: Alignment.centerRight,
-                errorBuilder: (context, error, stackTrace) => Container(
-                  color: AmazonColors.darkNavy,
+              child: AnimatedBuilder(
+                animation: _floatAnimation,
+                builder: (context, child) {
+                  final parallaxY = _animationsDisabled
+                      ? 0.0
+                      : (widget.scrollController != null
+                          ? -(_scrollOffset * 0.2).clamp(-14.0, 14.0)
+                          : _floatAnimation.value);
+                  return Transform.scale(
+                    scale: 1.08,
+                    child: Transform.translate(
+                      offset: Offset(0, parallaxY),
+                      child: child,
+                    ),
+                  );
+                },
+                child: Image.asset(
+                  'assets/images/hero_farm_banner.webp',
+                  fit: BoxFit.cover,
+                  alignment: Alignment.centerRight,
+                  errorBuilder: (context, error, stackTrace) => Container(
+                    color: AmazonColors.darkNavy,
+                  ),
                 ),
               ),
             ),
 
-            // 2. Višeslojni preliv za maksimalnu čitljivost teksta
+            // 2. Sezonski pečat u gornjem desnom uglu (ne preklapa eyebrow bedž levo)
+            Positioned(
+              top: isCompactDesktop ? 16 : 20,
+              right: isCompactDesktop ? 16 : 24,
+              child: const DesktopHeroSeasonalTag(),
+            ),
+
+            // 3. Višeslojni preliv za maksimalnu čitljivost teksta
             const Positioned.fill(
               child: DecoratedBox(
                 decoration: BoxDecoration(
@@ -126,51 +227,70 @@ class DesktopHeroBanner extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  // Eyebrow bedž
-                  _buildEyebrowBadge(),
+                  // Eyebrow bedž — prvi u sekvenci (delay 0)
+                  FadeInSlide(
+                    delay: const Duration(milliseconds: 0),
+                    child: _buildEyebrowBadge(),
+                  ),
                   const SizedBox(height: 10),
 
-                  // Glavni zanatski Bitter naslov
-                  ConstrainedBox(
-                    constraints: BoxConstraints(
-                      maxWidth: isCompactDesktop ? 620 : 720,
-                    ),
-                    child: Text(
-                      'Direktno sa srpskih gazdinstava na vašu trpezu',
-                      style: AppFonts.display(
-                        Colors.white,
-                        fontSize: isCompactDesktop ? 24 : 30,
-                        fontWeight: FontWeight.w700,
-                        height: 1.18,
-                        letterSpacing: -0.5,
+                  // Glavni zanatski Bitter naslov (delay 150ms)
+                  FadeInSlide(
+                    delay: const Duration(milliseconds: 150),
+                    offset: const Offset(0, 0.12),
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(
+                        maxWidth: isCompactDesktop ? 620 : 720,
+                      ),
+                      child: Text(
+                        'Direktno sa srpskih gazdinstava na vašu trpezu',
+                        style: AppFonts.display(
+                          Colors.white,
+                          fontSize: isCompactDesktop ? 24 : 30,
+                          fontWeight: FontWeight.w700,
+                          height: 1.18,
+                          letterSpacing: -0.5,
+                        ),
                       ),
                     ),
                   ),
                   const SizedBox(height: 8),
 
-                  // Podnaslov sa misijom
-                  ConstrainedBox(
-                    constraints: BoxConstraints(
-                      maxWidth: isCompactDesktop ? 560 : 660,
-                    ),
-                    child: Text(
-                      'Upoznaj porodična gazdinstva, podrži domaću proizvodnju. Uživajte u pravim ukusima!',
-                      style: TextStyle(
-                        fontSize: isCompactDesktop ? 13.0 : 14.0,
-                        height: 1.4,
-                        color: Colors.white.withValues(alpha: 0.92),
-                        fontWeight: FontWeight.w400,
+                  // Podnaslov sa misijom (delay 250ms)
+                  FadeInSlide(
+                    delay: const Duration(milliseconds: 250),
+                    offset: const Offset(0, 0.12),
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(
+                        maxWidth: isCompactDesktop ? 560 : 660,
+                      ),
+                      child: Text(
+                        'Upoznaj porodična gazdinstva, podrži domaću proizvodnju. Uživajte u pravim ukusima!',
+                        style: TextStyle(
+                          fontSize: isCompactDesktop ? 13.0 : 14.0,
+                          height: 1.4,
+                          color: Colors.white.withValues(alpha: 0.92),
+                          fontWeight: FontWeight.w400,
+                        ),
                       ),
                     ),
                   ),
                   const SizedBox(height: 16),
 
-                  // Akciona dugmad (CTA)
-                  _buildActionButtons(context, isCompactDesktop: isCompactDesktop),
+                  // Akciona dugmad (CTA) — pulse ring na primarnom dugmetu (delay 350ms)
+                  FadeInSlide(
+                    delay: const Duration(milliseconds: 350),
+                    offset: const Offset(0, 0.1),
+                    child: _buildActionButtons(context, isCompactDesktop: isCompactDesktop),
+                  ),
                   const SizedBox(height: 14),
 
-                  // Brzi tagovi / popularno
-                  _buildQuickTags(context),
+                  // Brzi tagovi / popularno (delay 450ms)
+                  FadeInSlide(
+                    delay: const Duration(milliseconds: 450),
+                    offset: const Offset(0, 0.1),
+                    child: _buildQuickTags(context),
+                  ),
                   const SizedBox(height: 16),
 
                   // Linija razdvajanja
@@ -180,8 +300,14 @@ class DesktopHeroBanner extends StatelessWidget {
                   ),
                   const SizedBox(height: 14),
 
-                  // 3 Stuba poverenja (Trust Badges)
-                  _buildTrustBadges(context, isCompactDesktop: isCompactDesktop),
+                  // 3 Stuba poverenja (Trust Badges) — poslednji (delay 550ms)
+                  FadeInSlide(
+                    delay: const Duration(milliseconds: 550),
+                    offset: const Offset(0, 0.1),
+                    child: DesktopHeroTrustBadges(
+                      isCompactDesktop: isCompactDesktop,
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -236,27 +362,29 @@ class DesktopHeroBanner extends StatelessWidget {
       runSpacing: 10,
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
-        // Primarno dugme: Istraži ponudu hrane (medeni gradijent + sjaj)
-        DecoratedBox(
-          decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [AmazonColors.amber, AmazonColors.amberHover],
-            ),
-            borderRadius: BorderRadius.circular(10),
-            boxShadow: [
-              BoxShadow(
-                color: AmazonColors.amber.withValues(alpha: 0.38),
-                blurRadius: 14,
-                offset: const Offset(0, 4),
+        // Primarno dugme: Istraži ponudu hrane (medeni gradijent + sjaj + pulse ring)
+        PulseAnimation(
+          scale: 1.02,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [AmazonColors.amber, AmazonColors.amberHover],
               ),
-            ],
-          ),
-          child: ElevatedButton.icon(
+              borderRadius: BorderRadius.circular(10),
+              boxShadow: [
+                BoxShadow(
+                  color: AmazonColors.amber.withValues(alpha: 0.38),
+                  blurRadius: 14,
+                  offset: const Offset(0, 4),
+                ),
+              ],
+            ),
+            child: ElevatedButton.icon(
           onPressed: () {
-            if (onExploreFood != null) {
-              onExploreFood!();
+            if (widget.onExploreFood != null) {
+              widget.onExploreFood!();
             } else {
               context.read<AppSettingsProvider>().setMarketMode(MarketMode.foodMarket);
               context.read<ClassifiedsProvider>().clearFilters();
@@ -287,12 +415,13 @@ class DesktopHeroBanner extends StatelessWidget {
           ),
         ),
         ),
+        ),
 
         // Sekundarno dugme: Mali oglasi
         OutlinedButton.icon(
           onPressed: () {
-            if (onExploreClassifieds != null) {
-              onExploreClassifieds!();
+            if (widget.onExploreClassifieds != null) {
+              widget.onExploreClassifieds!();
             } else {
               context.read<AppSettingsProvider>().setMarketMode(MarketMode.classifieds);
               context.go('/classifieds');
@@ -384,8 +513,8 @@ class DesktopHeroBanner extends StatelessWidget {
 
           return InkWell(
             onTap: () {
-              if (onSearchTag != null) {
-                onSearchTag!(category);
+              if (widget.onSearchTag != null) {
+                widget.onSearchTag!(category);
               } else {
                 if (category.startsWith('classifieds:')) {
                   final slug = category.substring('classifieds:'.length);
@@ -432,117 +561,4 @@ class DesktopHeroBanner extends StatelessWidget {
       ],
     );
   }
-
-  // --- 3 Stuba Poverenja (Trust Badges) ---
-  Widget _buildTrustBadges(
-    BuildContext context, {
-    required bool isCompactDesktop,
-  }) {
-    final pillars = [
-      _TrustPillarData(
-        icon: Icons.eco_outlined,
-        title: '100% Prirodno & Domaće',
-        subtitle: 'Bez industrijskih dodataka, tradicija i pravi domaći ukus',
-      ),
-      _TrustPillarData(
-        icon: Icons.handshake_outlined,
-        title: 'Direktno od Proizvođača',
-        subtitle: 'Bez posrednika – podrška vrednim porodičnim gazdinstvima',
-      ),
-      _TrustPillarData(
-        icon: Icons.local_shipping_outlined,
-        title: 'Dostava ili Lično Preuzimanje',
-        subtitle: 'Sveže na kućnu adresu ili direktan dogovor sa domaćinom',
-      ),
-    ];
-
-    if (isCompactDesktop) {
-      return Column(
-        children: pillars
-            .map(
-              (p) => Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: _buildTrustItem(p),
-              ),
-            )
-            .toList(),
-      );
-    }
-
-    return Row(
-      children: pillars.map((p) => Expanded(child: _buildTrustItem(p))).toList(),
-    );
-  }
-
-  Widget _buildTrustItem(_TrustPillarData data) {
-    return Padding(
-      padding: const EdgeInsets.only(right: 16),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          Container(
-            width: 36,
-            height: 36,
-            decoration: BoxDecoration(
-              color: AmazonColors.amber.withValues(alpha: 0.22),
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(
-                color: AmazonColors.amberLight.withValues(alpha: 0.45),
-                width: 1.0,
-              ),
-            ),
-            child: Icon(
-              data.icon,
-              size: 20,
-              color: AmazonColors.amberLight,
-            ),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  data.title,
-                  style: const TextStyle(
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w800,
-                    color: Colors.white,
-                    letterSpacing: -0.1,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  data.subtitle,
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w400,
-                    color: Colors.white.withValues(alpha: 0.8),
-                    height: 1.25,
-                  ),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _TrustPillarData {
-  final IconData icon;
-  final String title;
-  final String subtitle;
-
-  _TrustPillarData({
-    required this.icon,
-    required this.title,
-    required this.subtitle,
-  });
 }

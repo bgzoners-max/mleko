@@ -237,6 +237,22 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                       ),
                     ),
                   ],
+                  Icon(Icons.chevron_right, size: 14, color: mutedColor),
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 260),
+                    child: Text(
+                      product.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: isDark
+                            ? AmazonColors.darkTextPrimary
+                            : AmazonColors.textPrimary,
+                      ),
+                    ),
+                  ),
                 ],
               ),
               const SizedBox(height: 12),

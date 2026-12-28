@@ -21,6 +21,7 @@ import 'checkout_bottom_nav.dart';
 import 'checkout_delivery_options.dart';
 import 'checkout_item_card.dart';
 import 'checkout_items_section.dart';
+import 'checkout_step_indicator.dart';
 import 'checkout_validation_utils.dart';
 
 class CheckoutMultiForm extends StatefulWidget {
@@ -559,6 +560,12 @@ class _CheckoutMultiFormState extends State<CheckoutMultiForm> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  CheckoutStepIndicator(
+                    activeStep: _items.isEmpty
+                        ? 0
+                        : (_phoneController.text.trim().length >= 6 ? 2 : 1),
+                  ),
+                  const SizedBox(height: 12),
                   Text(
                     'Tvoje odabrano',
                     style: theme.textTheme.titleMedium
