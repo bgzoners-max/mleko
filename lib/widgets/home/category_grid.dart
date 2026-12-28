@@ -34,11 +34,11 @@ class CategoryGrid extends StatelessWidget {
 
         final double cardHeight;
         if (scaledFontSize >= 16.5) {
-          cardHeight = 128.0;
+          cardHeight = 54.0;
         } else if (scaledFontSize >= 13.5) {
-          cardHeight = 116.0;
+          cardHeight = 46.0;
         } else {
-          cardHeight = 104.0;
+          cardHeight = 42.0;
         }
 
         return GridView.builder(
@@ -46,8 +46,8 @@ class CategoryGrid extends StatelessWidget {
           physics: const NeverScrollableScrollPhysics(),
           gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
             crossAxisCount: crossAxisCount,
-            crossAxisSpacing: 10,
-            mainAxisSpacing: 10,
+            crossAxisSpacing: 8,
+            mainAxisSpacing: 8,
             mainAxisExtent: cardHeight,
           ),
           itemCount: topCategories.length,
@@ -59,8 +59,8 @@ class CategoryGrid extends StatelessWidget {
   }
 }
 
-/// Vizuelna karta kategorije: velika ikona u boji kategorije na vrhu,
-/// naziv ispod, opcionalni broj proizvoda i zamireni hover efekat.
+/// Pločica kategorije sa blagim tonom boje kategorije, hover "podizanjem" i
+/// naglašenim okvirom u boji kategorije.
 class _CategoryTile extends StatefulWidget {
   final dynamic category;
 
@@ -77,14 +77,6 @@ class _CategoryTileState extends State<_CategoryTile> {
     if (_hovered != value) setState(() => _hovered = value);
   }
 
-  int? _productCount(dynamic cat) {
-    if (cat is Map) {
-      final v = cat['productCount'] ?? cat['count'] ?? cat['products_count'];
-      if (v != null) return int.tryParse(v.toString());
-    }
-    return null;
-  }
-
   @override
   Widget build(BuildContext context) {
     final cat = widget.category;
@@ -92,113 +84,92 @@ class _CategoryTileState extends State<_CategoryTile> {
     final catColor = getFoodCategoryColor(cat.name);
     final surface = isDark ? AmazonColors.darkCard : AmazonColors.cardWhite;
     final tint = Color.alphaBlend(
-      catColor.withValues(alpha: isDark ? 0.10 : 0.06),
+      catColor.withValues(alpha: isDark ? 0.12 : 0.07),
       surface,
     );
-    final count = _productCount(cat);
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
     final duration =
-        reduceMotion ? Duration.zero : const Duration(milliseconds: 180);
+        reduceMotion ? Duration.zero : const Duration(milliseconds: 170);
 
     return Semantics(
       button: true,
-      label:
-          'Kategorija ${cat.name}${count != null ? ', $count proizvoda' : ''}',
+      label: 'Kategorija ${cat.name}',
       child: AnimatedContainer(
         duration: duration,
         curve: Curves.easeOutCubic,
-        transformAlignment: Alignment.center,
-        transform: Matrix4.diagonal3Values(
-          _hovered ? 1.04 : 1.0,
-          _hovered ? 1.04 : 1.0,
-          1.0,
-        ),
+        transform: Matrix4.translationValues(0, _hovered ? -2.0 : 0, 0),
         decoration: BoxDecoration(
-          color: tint,
-          borderRadius: BorderRadius.circular(14),
+          gradient: LinearGradient(
+            begin: Alignment.centerLeft,
+            end: Alignment.centerRight,
+            colors: [tint, surface],
+            stops: const [0.0, 0.85],
+          ),
+          borderRadius: BorderRadius.circular(10),
           border: Border.all(
             color: _hovered
-                ? catColor.withValues(alpha: 0.75)
+                ? catColor.withValues(alpha: 0.6)
                 : (isDark ? AmazonColors.darkBorder : AmazonColors.borderGray),
-            width: _hovered ? 1.4 : 1.0,
+            width: 1.0,
           ),
           boxShadow: AmazonColors.getCardShadow(context, isHovered: _hovered),
         ),
         child: Material(
           color: Colors.transparent,
           child: InkWell(
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(10),
             onHover: _setHovered,
             onTap: () => context.push('/categories/${cat.id}', extra: cat),
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              child: Row(
                 children: [
-                  Container(
-                    width: 46,
-                    height: 46,
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                        colors: [
-                          catColor.withValues(alpha: 0.22),
-                          catColor.withValues(alpha: 0.08),
-                        ],
-                      ),
-                      shape: BoxShape.circle,
-                      border: Border.all(
-                        color: catColor.withValues(alpha: 0.30),
-                        width: 1.0,
-                      ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: catColor.withValues(alpha: 0.18),
-                          blurRadius: _hovered ? 12 : 8,
-                          offset: Offset(0, _hovered ? 4 : 2),
+                  AnimatedScale(
+                    scale: _hovered ? 1.1 : 1.0,
+                    duration: duration,
+                    curve: Curves.easeOutBack,
+                    child: Container(
+                      width: 28,
+                      height: 28,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: [
+                            catColor.withValues(alpha: 0.24),
+                            catColor.withValues(alpha: 0.10),
+                          ],
                         ),
-                      ],
-                    ),
-                    child: Center(
+                        borderRadius: BorderRadius.circular(7),
+                        border: Border.all(
+                          color: catColor.withValues(alpha: 0.28),
+                          width: 0.8,
+                        ),
+                      ),
                       child: buildCategoryIcon(
                         cat.icon,
-                        size: 22,
+                        size: 15,
                         color: catColor,
                       ),
                     ),
                   ),
-                  const SizedBox(height: 6),
-                  Text(
-                    cat.name,
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontWeight: FontWeight.w800,
-                      fontSize: 11.5,
-                      color: isDark
-                          ? AmazonColors.darkTextPrimary
-                          : AmazonColors.textPrimary,
-                      height: 1.2,
-                    ),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  if (count != null) ...[
-                    const SizedBox(height: 3),
-                    Text(
-                      '$count proizvoda',
-                      textAlign: TextAlign.center,
+                  const SizedBox(width: 7),
+                  Expanded(
+                    child: Text(
+                      cat.name,
                       style: TextStyle(
-                        fontSize: 9.5,
+                        fontWeight: FontWeight.w700,
+                        fontSize: 11.5,
                         color: isDark
-                            ? AmazonColors.darkTextSecondary
-                            : AmazonColors.textSecondary,
-                        height: 1.1,
+                            ? AmazonColors.darkTextPrimary
+                            : AmazonColors.textPrimary,
+                        height: 1.15,
                       ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
-                  ],
+                  ),
                 ],
               ),
             ),
