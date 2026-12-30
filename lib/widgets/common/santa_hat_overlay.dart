@@ -29,7 +29,7 @@ class HolidaySantaHeaderBadge extends StatelessWidget {
     return Tooltip(
       message: 'Srećni praznici!',
       child: Image.asset(
-        'assets/images/santa_full_3d.png',
+        'assets/images/santa_3d_2026.png',
         width: width,
         height: height,
         fit: BoxFit.contain,

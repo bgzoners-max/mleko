@@ -110,15 +110,20 @@
       if (currentBuild && currentBuild.indexOf('__') === -1 && window.fetch) {
         var origFetch = window.fetch;
         window.fetch = function (input, init) {
-          if (typeof input === 'string' &&
-              input.indexOf('://') === -1 &&
-              (input.indexOf('assets/') !== -1 ||
-               input.indexOf('icons/') !== -1 ||
-               input.indexOf('FontManifest.json') !== -1 ||
-               input.indexOf('AssetManifest') !== -1) &&
-              input.indexOf('?') === -1) {
-            input = input + '?v=' + currentBuild;
-          }
+          try {
+            var rawUrl = typeof input === 'string' ? input : (input && input.url ? input.url : null);
+            if (rawUrl && rawUrl.indexOf('?') === -1) {
+              var parsed = new URL(rawUrl, window.location.origin);
+              if (parsed.origin === window.location.origin &&
+                  (parsed.pathname.indexOf('/assets/') !== -1 ||
+                   parsed.pathname.indexOf('/icons/') !== -1 ||
+                   parsed.pathname.indexOf('FontManifest.json') !== -1 ||
+                   parsed.pathname.indexOf('AssetManifest') !== -1)) {
+                var bustUrl = parsed.href + '?v=' + currentBuild;
+                input = typeof input === 'string' ? bustUrl : new Request(bustUrl, input);
+              }
+            }
+          } catch (e) {}
           return origFetch.call(this, input, init);
         };
       }
