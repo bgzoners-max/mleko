@@ -43,13 +43,20 @@ class GlobalScrollBehavior extends MaterialScrollBehavior {
   @override
   Widget buildScrollbar(
       BuildContext context, Widget child, ScrollableDetails details) {
-    // Scrollbar je vidljiv samo na desktop/web radi pristupacnosti;
-    // na touch uredjajima ostaje skriven.
+    // Horizontalne liste (brzi tagovi, karuseli, čipovi, prodavci u blizini)
+    // nikada ne prikazuju skrol bar — ni na mobilnom ni na desktopu.
+    if (details.direction == AxisDirection.left ||
+        details.direction == AxisDirection.right) {
+      return child;
+    }
+
+    // Vertikalni scrollbar samo na pravim desktop platformama (Windows/macOS/Linux);
+    // na mobilnim uređajima (nativni Android/iOS i mobilni web/PWA) ostaje skriven.
     final platform = Theme.of(context).platform;
-    final isDesktop = platform == TargetPlatform.macOS ||
+    final isDesktopPlatform = platform == TargetPlatform.macOS ||
         platform == TargetPlatform.windows ||
         platform == TargetPlatform.linux;
-    if (isDesktop || kIsWeb) {
+    if (isDesktopPlatform) {
       return Scrollbar(
         controller: details.controller,
         thumbVisibility: true,
