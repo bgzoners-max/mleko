@@ -32,6 +32,9 @@
   Expires: 0
 
 /main.dart.js
+  Cache-Control: public, max-age=0, must-revalidate
+
+/main.dart.*.js
   Cache-Control: public, max-age=31536000, immutable
 
 /main.dart.wasm

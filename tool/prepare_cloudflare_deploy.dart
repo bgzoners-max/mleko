@@ -99,10 +99,20 @@ void main() {
     stdout.writeln('Validated and synchronized .well-known assets');
   }
 
-  // 5. Post-procesiranje flutter_bootstrap.js: ubrizgavanje determinističkog heša
+  // 5. Content-hashed main.dart.<buildHash>.js sprečava da Cloudflare Edge ikada
+  //    kešira stari main.dart.js pod novim ?v= query-stringom tokom propagacije deploya.
+  final hashedMainJsName = 'main.dart.$buildHash.js';
+  final targetMainJs = File('${deployDir.path}/main.dart.js');
+  if (targetMainJs.existsSync()) {
+    targetMainJs.copySync('${deployDir.path}/$hashedMainJsName');
+    stdout.writeln('Created content-hashed entrypoint: $hashedMainJsName');
+  }
+
+  // 5a. Post-procesiranje flutter_bootstrap.js: ubrizgavanje determinističkog heša
   final targetBootstrap = File('${deployDir.path}/flutter_bootstrap.js');
   if (targetBootstrap.existsSync()) {
     var content = targetBootstrap.readAsStringSync();
+    content = content.replaceAll('"mainJsPath":"main.dart.js"', '"mainJsPath":"$hashedMainJsName"');
     content = content.replaceAll('__BUILD_HASH__', buildHash);
     content = content.replaceAll('{{BUILD_HASH}}', buildHash);
     content = content.replaceAll(
@@ -118,7 +128,7 @@ void main() {
       '',
     );
     targetBootstrap.writeAsStringSync(content);
-    stdout.writeln('Injected build hash into flutter_bootstrap.js and stripped source map references');
+    stdout.writeln('Injected build hash and $hashedMainJsName into flutter_bootstrap.js');
   }
 
   // 5a. Ubrizgavanje determinističkog build heša u js/app-shell.js
@@ -157,11 +167,11 @@ void main() {
     var content = targetIndexHtml.readAsStringSync();
     content = content.replaceAll(
       '<!-- __PRELOAD_MAIN_JS__ -->',
-      '<link rel="preload" href="main.dart.js?v=$buildHash" as="script">',
+      '<link rel="preload" href="$hashedMainJsName?v=$buildHash" as="script">',
     );
     content = content.replaceAll(
       '<!-- {{PRELOAD_MAIN_JS}} -->',
-      '<link rel="preload" href="main.dart.js?v=$buildHash" as="script">',
+      '<link rel="preload" href="$hashedMainJsName?v=$buildHash" as="script">',
     );
     content = content.replaceAll(
       '<link rel="preload" href="flutter_bootstrap.js" as="script">',
