@@ -87,9 +87,9 @@ class HomeMobileAppBar extends StatelessWidget implements PreferredSizeWidget {
                     height: 1.15,
                   ),
                 ),
-                const SizedBox(width: 5),
+                const SizedBox(width: 4),
                 if (isHolidaySeason())
-                  const HolidaySantaHeaderBadge(size: 28)
+                  const HolidaySantaHeaderBadge(size: 34)
                 else
                   const BetaBadge(showInfoIcon: false),
               ],

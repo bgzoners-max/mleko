@@ -155,24 +155,7 @@ class _DesktopHeroBannerState extends State<DesktopHeroBanner>
               ),
             ),
 
-            // 2. Sezonski pečat u gornjem desnom uglu (ne preklapa eyebrow bedž levo)
-            Positioned(
-              top: isCompactDesktop ? 16 : 20,
-              right: isCompactDesktop ? 16 : 24,
-              child: const DesktopHeroSeasonalTag(),
-            ),
-
-            // 2a. 3D Deda Mraz sa korpom domaćih proizvoda u desnom delu banera (15. dec – 15. jan)
-            if (width >= 1060)
-              Positioned(
-                right: isCompactDesktop ? 14 : 28,
-                bottom: isCompactDesktop ? 10 : 14,
-                child: HolidaySantaHeroMascot(
-                  size: isCompactDesktop ? 144 : 176,
-                ),
-              ),
-
-            // 3. Višeslojni preliv za maksimalnu čitljivost teksta
+            // 2. Višeslojni preliv za maksimalnu čitljivost teksta
             const Positioned.fill(
               child: DecoratedBox(
                 decoration: BoxDecoration(
@@ -228,7 +211,22 @@ class _DesktopHeroBannerState extends State<DesktopHeroBanner>
               ),
             ),
 
-            // 4. Glavni sadržaj banera
+            // 4. Sezonski pečat i 3D Deda Mraz sa korpom IZNAD pozadinskih preliva
+            Positioned(
+              top: isCompactDesktop ? 16 : 20,
+              right: isCompactDesktop ? 16 : 24,
+              child: const DesktopHeroSeasonalTag(),
+            ),
+            if (width >= 1020)
+              Positioned(
+                right: isCompactDesktop ? 16 : 36,
+                top: isCompactDesktop ? 56 : 58,
+                child: HolidaySantaHeroMascot(
+                  size: isCompactDesktop ? 156 : 196,
+                ),
+              ),
+
+            // 5. Glavni sadržaj banera
             Padding(
               padding: EdgeInsets.symmetric(
                 horizontal: isCompactDesktop ? 24 : 32,

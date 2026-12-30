@@ -321,7 +321,7 @@ class DesktopHeader extends StatelessWidget {
                     ),
                     const SizedBox(width: 5),
                     if (isHolidaySeason())
-                      const HolidaySantaHeaderBadge(size: 32)
+                      const HolidaySantaHeaderBadge(size: 38)
                     else
                       const BetaBadge(showInfoIcon: false),
                   ],
