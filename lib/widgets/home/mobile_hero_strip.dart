@@ -49,7 +49,7 @@ class MobileHeroStrip extends StatelessWidget {
           Row(
             children: [
               if (isHolidaySeason()) ...[
-                const HolidaySantaHeroMascot(size: 54),
+                const HolidaySantaHeroMascot(height: 70),
                 const SizedBox(width: 8),
               ],
               Expanded(

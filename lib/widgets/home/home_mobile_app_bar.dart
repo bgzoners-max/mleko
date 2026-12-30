@@ -7,7 +7,6 @@ import '../../core/design_system.dart';
 import '../../providers/app_settings_provider.dart';
 import '../../providers/classifieds_provider.dart';
 import '../beta_announcement_banner.dart';
-import '../common/santa_hat_overlay.dart';
 import '../theme_toggle_switch.dart';
 
 class HomeMobileAppBar extends StatelessWidget implements PreferredSizeWidget {
@@ -87,11 +86,8 @@ class HomeMobileAppBar extends StatelessWidget implements PreferredSizeWidget {
                     height: 1.15,
                   ),
                 ),
-                const SizedBox(width: 4),
-                if (isHolidaySeason())
-                  const HolidaySantaHeaderBadge(size: 34)
-                else
-                  const BetaBadge(showInfoIcon: false),
+                const SizedBox(width: 6),
+                const BetaBadge(showInfoIcon: false),
               ],
             ),
           ),

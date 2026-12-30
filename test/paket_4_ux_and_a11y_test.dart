@@ -179,21 +179,21 @@ void main() {
       expect(isHolidaySeason(DateTime(2027, 1, 16)), isFalse);
     });
 
-    testWidgets('HolidaySantaHeaderBadge renders 3D Santa icon cleanly when active',
+    testWidgets('HolidaySantaHeroMascot renders full 3D Santa cleanly when active',
         (tester) async {
       await tester.pumpWidget(
         const MaterialApp(
           home: Scaffold(
             body: Center(
-              child: HolidaySantaHeaderBadge(
-                size: 32,
+              child: HolidaySantaHeroMascot(
+                height: 200,
                 forceShow: true,
               ),
             ),
           ),
         ),
       );
-      expect(find.byTooltip('Srećni praznici!'), findsOneWidget);
+      expect(find.byType(Image), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   });

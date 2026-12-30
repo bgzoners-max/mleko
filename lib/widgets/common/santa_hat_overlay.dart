@@ -8,15 +8,15 @@ bool isHolidaySeason([DateTime? now]) {
   return (d.month == 12 && d.day >= 15) || (d.month == 1 && d.day <= 15);
 }
 
-/// 3D Deda Mraz (renderovan u Blender Cycles) pored naslova „Domaći Market”.
-/// Automatski je aktivan samo tokom praznika (15. dec – 15. jan).
+/// Cela 3D figura nasmejanog Deda Mraza koji maše i drži zlatni fenjer
+/// (renderovana u Blender Cycles). Aktivna 15. dec – 15. jan.
 class HolidaySantaHeaderBadge extends StatelessWidget {
-  final double size;
+  final double height;
   final bool? forceShow;
 
   const HolidaySantaHeaderBadge({
     super.key,
-    this.size = 32,
+    this.height = 40,
     this.forceShow,
   });
 
@@ -25,12 +25,13 @@ class HolidaySantaHeaderBadge extends StatelessWidget {
     final show = forceShow ?? isHolidaySeason();
     if (!show) return const SizedBox.shrink();
 
+    final width = height * 0.75; // 384x512 aspect ratio
     return Tooltip(
       message: 'Srećni praznici!',
       child: Image.asset(
-        'assets/images/santa_hero_3d.png',
-        width: size,
-        height: size,
+        'assets/images/santa_full_3d.png',
+        width: width,
+        height: height,
         fit: BoxFit.contain,
         filterQuality: FilterQuality.medium,
         errorBuilder: (_, __, ___) => const SizedBox.shrink(),
@@ -39,15 +40,15 @@ class HolidaySantaHeaderBadge extends StatelessWidget {
   }
 }
 
-/// 3D Deda Mraz sa pletenom korpom domaćih proizvoda (med, mleko, sir, jabuke)
-/// za desni deo desktop Hero banera tokom prazničnog perioda (15. dec – 15. jan).
+/// Cela 3D figura Deda Mraza (maše + drži topli zlatni fenjer) za Hero baner
+/// tokom prazničnog perioda (15. dec – 15. jan), sa blagim zlatnim oreolom.
 class HolidaySantaHeroMascot extends StatelessWidget {
-  final double size;
+  final double height;
   final bool? forceShow;
 
   const HolidaySantaHeroMascot({
     super.key,
-    this.size = 172,
+    this.height = 224,
     this.forceShow,
   });
 
@@ -56,19 +57,19 @@ class HolidaySantaHeroMascot extends StatelessWidget {
     final show = forceShow ?? isHolidaySeason();
     if (!show) return const SizedBox.shrink();
 
+    final width = height * 0.75; // 384x512 portrait ratio
     return IgnorePointer(
       child: Stack(
         alignment: Alignment.center,
         children: [
-          // Topli zlatni oreol iza 3D figure za prirodno uklapanje u hero baner
           Container(
-            width: size * 0.92,
-            height: size * 0.92,
+            width: width * 1.15,
+            height: height * 0.92,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               gradient: RadialGradient(
                 colors: [
-                  AmazonColors.amberLight.withValues(alpha: 0.28),
+                  AmazonColors.amberLight.withValues(alpha: 0.30),
                   AmazonColors.amber.withValues(alpha: 0.08),
                   Colors.transparent,
                 ],
@@ -77,9 +78,9 @@ class HolidaySantaHeroMascot extends StatelessWidget {
             ),
           ),
           Image.asset(
-            'assets/images/santa_hero_3d.png',
-            width: size,
-            height: size,
+            'assets/images/santa_full_3d.png',
+            width: width,
+            height: height,
             fit: BoxFit.contain,
             filterQuality: FilterQuality.medium,
             errorBuilder: (_, __, ___) => const SizedBox.shrink(),

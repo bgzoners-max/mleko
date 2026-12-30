@@ -9,7 +9,6 @@ import '../../providers/cart_provider.dart';
 import '../../providers/classifieds_provider.dart';
 import '../../providers/location_provider.dart';
 import '../beta_announcement_banner.dart';
-import '../common/santa_hat_overlay.dart';
 import 'desktop_header_actions.dart';
 import 'desktop_header_search.dart';
 import 'desktop_nav_tab.dart';
@@ -320,10 +319,7 @@ class DesktopHeader extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(width: 5),
-                    if (isHolidaySeason())
-                      const HolidaySantaHeaderBadge(size: 38)
-                    else
-                      const BetaBadge(showInfoIcon: false),
+                    const BetaBadge(showInfoIcon: false),
                   ],
                 ),
                 Text(

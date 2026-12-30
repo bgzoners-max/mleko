@@ -220,9 +220,9 @@ class _DesktopHeroBannerState extends State<DesktopHeroBanner>
             if (width >= 1020)
               Positioned(
                 right: isCompactDesktop ? 16 : 36,
-                top: isCompactDesktop ? 56 : 58,
+                top: isCompactDesktop ? 52 : 54,
                 child: HolidaySantaHeroMascot(
-                  size: isCompactDesktop ? 156 : 196,
+                  height: isCompactDesktop ? 186 : 228,
                 ),
               ),
 
