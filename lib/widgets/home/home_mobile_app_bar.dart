@@ -62,32 +62,34 @@ class HomeMobileAppBar extends StatelessWidget implements PreferredSizeWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                SantaHatLogoOverlay(
-                  logoSize: 30,
-                  child: Image.asset(
-                    'assets/images/domaci_market_logo_v2.webp',
-                    width: 30,
-                    height: 30,
-                    fit: BoxFit.contain,
-                    errorBuilder: (_, __, ___) => Icon(
-                      Icons.storefront_rounded,
-                      size: 24,
-                      color: Theme.of(context).colorScheme.primary,
-                    ),
+                Image.asset(
+                  'assets/images/domaci_market_logo_v2.webp',
+                  width: 30,
+                  height: 30,
+                  fit: BoxFit.contain,
+                  errorBuilder: (_, __, ___) => Icon(
+                    Icons.storefront_rounded,
+                    size: 24,
+                    color: Theme.of(context).colorScheme.primary,
                   ),
                 ),
                 const SizedBox(width: 7),
-                Text(
-                  AppConstants.appName,
-                  maxLines: 1,
-                  style: AppFonts.display(
-                    isDark
-                        ? AmazonColors.darkTextPrimary
-                        : AmazonColors.textPrimary,
-                    fontSize: 18,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: -0.4,
-                    height: 1.15,
+                SantaHatLogoOverlay(
+                  logoSize: 19,
+                  topOffset: -8.0,
+                  leftOffset: -5.0,
+                  child: Text(
+                    AppConstants.appName,
+                    maxLines: 1,
+                    style: AppFonts.display(
+                      isDark
+                          ? AmazonColors.darkTextPrimary
+                          : AmazonColors.textPrimary,
+                      fontSize: 18,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: -0.4,
+                      height: 1.15,
+                    ),
                   ),
                 ),
                 const SizedBox(width: 6),

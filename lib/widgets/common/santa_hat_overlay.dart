@@ -8,18 +8,22 @@ bool isHolidaySeason([DateTime? now]) {
   return (d.month == 12 && d.day >= 15) || (d.month == 1 && d.day <= 15);
 }
 
-/// Diskretno postavlja vektorsku Deda Mrazovu kapu na gornji ugao logoa
-/// tokom prazničnog perioda (15. dec – 15. jan), bez ikakvih dodatnih slika.
+/// Diskretno postavlja vektorsku Deda Mrazovu kapu na gornji ugao reči „Domaći”
+/// (ili logoa) tokom prazničnog perioda (15. dec – 15. jan), bez dodatnih slika.
 class SantaHatLogoOverlay extends StatelessWidget {
   final Widget child;
   final double logoSize;
   final bool? forceShow;
+  final double? topOffset;
+  final double? leftOffset;
 
   const SantaHatLogoOverlay({
     super.key,
     required this.child,
     required this.logoSize,
     this.forceShow,
+    this.topOffset,
+    this.leftOffset,
   });
 
   @override
@@ -27,7 +31,7 @@ class SantaHatLogoOverlay extends StatelessWidget {
     final show = forceShow ?? isHolidaySeason();
     if (!show) return child;
 
-    final hatWidth = logoSize * 0.72;
+    final hatWidth = logoSize;
     final hatHeight = hatWidth * 0.72;
 
     return Tooltip(
@@ -37,11 +41,11 @@ class SantaHatLogoOverlay extends StatelessWidget {
         children: [
           child,
           Positioned(
-            top: -hatHeight * 0.44,
-            left: -hatWidth * 0.14,
+            top: topOffset ?? -hatHeight * 0.56,
+            left: leftOffset ?? -hatWidth * 0.24,
             child: IgnorePointer(
               child: Transform.rotate(
-                angle: -18 * math.pi / 180,
+                angle: -16 * math.pi / 180,
                 child: SizedBox(
                   width: hatWidth,
                   height: hatHeight,

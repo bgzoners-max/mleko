@@ -283,25 +283,22 @@ class DesktopHeader extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            SantaHatLogoOverlay(
-              logoSize: 40,
-              child: Image.asset(
-                'assets/images/domaci_market_logo_v2.webp',
+            Image.asset(
+              'assets/images/domaci_market_logo_v2.webp',
+              width: 40,
+              height: 40,
+              fit: BoxFit.contain,
+              errorBuilder: (_, __, ___) => Container(
                 width: 40,
                 height: 40,
-                fit: BoxFit.contain,
-                errorBuilder: (_, __, ___) => Container(
-                  width: 40,
-                  height: 40,
-                  decoration: BoxDecoration(
-                    color: isDark ? const Color(0xFF1B2F21) : const Color(0xFFE8F5E9),
-                    borderRadius: BorderRadius.circular(9),
-                  ),
-                  child: const Icon(
-                    Icons.storefront_rounded,
-                    color: AmazonColors.green,
-                    size: 22,
-                  ),
+                decoration: BoxDecoration(
+                  color: isDark ? const Color(0xFF1B2F21) : const Color(0xFFE8F5E9),
+                  borderRadius: BorderRadius.circular(9),
+                ),
+                child: const Icon(
+                  Icons.storefront_rounded,
+                  color: AmazonColors.green,
+                  size: 22,
                 ),
               ),
             ),
@@ -313,13 +310,18 @@ class DesktopHeader extends StatelessWidget {
                 Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(
-                      'Domaći Market',
-                      style: AppFonts.display(
-                        isDark ? Colors.white : const Color(0xFF162A1D),
-                        fontSize: 18.5,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: -0.4,
+                    SantaHatLogoOverlay(
+                      logoSize: 20,
+                      topOffset: -8.5,
+                      leftOffset: -5.5,
+                      child: Text(
+                        'Domaći Market',
+                        style: AppFonts.display(
+                          isDark ? Colors.white : const Color(0xFF162A1D),
+                          fontSize: 18.5,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: -0.4,
+                        ),
                       ),
                     ),
                     const SizedBox(width: 5),
