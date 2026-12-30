@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/design_system.dart';
-import '../common/santa_hat_overlay.dart';
 
 /// Kompaktan uvodni baner za telefone na vrhu početne strane:
 /// kratka poruka platforme, 1-tap ulaz na Mapu gazdinstava i brzi tagovi.
@@ -48,10 +47,6 @@ class MobileHeroStrip extends StatelessWidget {
         children: [
           Row(
             children: [
-              if (isHolidaySeason()) ...[
-                const HolidaySantaHeroMascot(height: 70),
-                const SizedBox(width: 8),
-              ],
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,

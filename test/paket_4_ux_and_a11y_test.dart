@@ -179,14 +179,14 @@ void main() {
       expect(isHolidaySeason(DateTime(2027, 1, 16)), isFalse);
     });
 
-    testWidgets('HolidaySantaHeroMascot renders full 3D Santa cleanly when active',
+    testWidgets('HolidaySantaHeaderBadge renders 3D Santa cleanly when active',
         (tester) async {
       await tester.pumpWidget(
         const MaterialApp(
           home: Scaffold(
             body: Center(
-              child: HolidaySantaHeroMascot(
-                height: 200,
+              child: HolidaySantaHeaderBadge(
+                height: 40,
                 forceShow: true,
               ),
             ),
