@@ -9,6 +9,7 @@ import '../../providers/cart_provider.dart';
 import '../../providers/classifieds_provider.dart';
 import '../../providers/location_provider.dart';
 import '../beta_announcement_banner.dart';
+import '../common/santa_hat_overlay.dart';
 import 'desktop_header_actions.dart';
 import 'desktop_header_search.dart';
 import 'desktop_nav_tab.dart';
@@ -282,22 +283,25 @@ class DesktopHeader extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Image.asset(
-              'assets/images/domaci_market_logo_v2.webp',
-              width: 40,
-              height: 40,
-              fit: BoxFit.contain,
-              errorBuilder: (_, __, ___) => Container(
+            SantaHatLogoOverlay(
+              logoSize: 40,
+              child: Image.asset(
+                'assets/images/domaci_market_logo_v2.webp',
                 width: 40,
                 height: 40,
-                decoration: BoxDecoration(
-                  color: isDark ? const Color(0xFF1B2F21) : const Color(0xFFE8F5E9),
-                  borderRadius: BorderRadius.circular(9),
-                ),
-                child: const Icon(
-                  Icons.storefront_rounded,
-                  color: AmazonColors.green,
-                  size: 22,
+                fit: BoxFit.contain,
+                errorBuilder: (_, __, ___) => Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(
+                    color: isDark ? const Color(0xFF1B2F21) : const Color(0xFFE8F5E9),
+                    borderRadius: BorderRadius.circular(9),
+                  ),
+                  child: const Icon(
+                    Icons.storefront_rounded,
+                    color: AmazonColors.green,
+                    size: 22,
+                  ),
                 ),
               ),
             ),

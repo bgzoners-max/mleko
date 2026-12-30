@@ -7,6 +7,7 @@ import '../../core/design_system.dart';
 import '../../providers/app_settings_provider.dart';
 import '../../providers/classifieds_provider.dart';
 import '../beta_announcement_banner.dart';
+import '../common/santa_hat_overlay.dart';
 import '../theme_toggle_switch.dart';
 
 class HomeMobileAppBar extends StatelessWidget implements PreferredSizeWidget {
@@ -61,15 +62,18 @@ class HomeMobileAppBar extends StatelessWidget implements PreferredSizeWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Image.asset(
-                  'assets/images/domaci_market_logo_v2.webp',
-                  width: 30,
-                  height: 30,
-                  fit: BoxFit.contain,
-                  errorBuilder: (_, __, ___) => Icon(
-                    Icons.storefront_rounded,
-                    size: 24,
-                    color: Theme.of(context).colorScheme.primary,
+                SantaHatLogoOverlay(
+                  logoSize: 30,
+                  child: Image.asset(
+                    'assets/images/domaci_market_logo_v2.webp',
+                    width: 30,
+                    height: 30,
+                    fit: BoxFit.contain,
+                    errorBuilder: (_, __, ___) => Icon(
+                      Icons.storefront_rounded,
+                      size: 24,
+                      color: Theme.of(context).colorScheme.primary,
+                    ),
                   ),
                 ),
                 const SizedBox(width: 7),

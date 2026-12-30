@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mleko/models/classified_ad_model.dart';
 import 'package:mleko/widgets/classifieds/detail/classified_main_info_card.dart';
+import 'package:mleko/widgets/common/santa_hat_overlay.dart';
 import 'package:mleko/widgets/navigation/desktop_header_search.dart';
 import 'package:mleko/widgets/navigation/desktop_nav_tab.dart';
 import 'package:mleko/widgets/orders/orders_status_filter_bar.dart';
@@ -166,6 +167,34 @@ void main() {
       expect(find.text('Na čekanju'), findsOneWidget);
       expect(find.text('Isporučeno'), findsOneWidget);
       expect(find.text('Odbijeno'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    test('isHolidaySeason is active Dec 15 – Jan 15 only', () {
+      expect(isHolidaySeason(DateTime(2026, 12, 14)), isFalse);
+      expect(isHolidaySeason(DateTime(2026, 12, 15)), isTrue);
+      expect(isHolidaySeason(DateTime(2026, 12, 30)), isTrue);
+      expect(isHolidaySeason(DateTime(2027, 1, 7)), isTrue);
+      expect(isHolidaySeason(DateTime(2027, 1, 15)), isTrue);
+      expect(isHolidaySeason(DateTime(2027, 1, 16)), isFalse);
+    });
+
+    testWidgets('SantaHatLogoOverlay renders vector hat cleanly when active',
+        (tester) async {
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(
+            body: Center(
+              child: SantaHatLogoOverlay(
+                logoSize: 40,
+                forceShow: true,
+                child: SizedBox(width: 40, height: 40),
+              ),
+            ),
+          ),
+        ),
+      );
+      expect(find.byTooltip('Srećni praznici!'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   });
