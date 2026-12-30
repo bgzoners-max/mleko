@@ -310,22 +310,20 @@ class DesktopHeader extends StatelessWidget {
                 Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    SantaHatLogoOverlay(
-                      logoSize: 20,
-                      topOffset: -8.5,
-                      leftOffset: -5.5,
-                      child: Text(
-                        'Domaći Market',
-                        style: AppFonts.display(
-                          isDark ? Colors.white : const Color(0xFF162A1D),
-                          fontSize: 18.5,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: -0.4,
-                        ),
+                    Text(
+                      'Domaći Market',
+                      style: AppFonts.display(
+                        isDark ? Colors.white : const Color(0xFF162A1D),
+                        fontSize: 18.5,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: -0.4,
                       ),
                     ),
                     const SizedBox(width: 5),
-                    const BetaBadge(showInfoIcon: false),
+                    if (isHolidaySeason())
+                      const HolidaySantaHeaderBadge(size: 32)
+                    else
+                      const BetaBadge(showInfoIcon: false),
                   ],
                 ),
                 Text(

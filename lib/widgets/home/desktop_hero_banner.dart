@@ -6,6 +6,7 @@ import '../../core/design_system.dart';
 import '../../providers/app_settings_provider.dart';
 import '../../providers/classifieds_provider.dart';
 import '../../utils/animations.dart';
+import '../common/santa_hat_overlay.dart';
 import 'desktop_hero_badges.dart';
 
 /// Inspirativan, topao i moderan Desktop Hero Banner za Domaći Market.
@@ -160,6 +161,16 @@ class _DesktopHeroBannerState extends State<DesktopHeroBanner>
               right: isCompactDesktop ? 16 : 24,
               child: const DesktopHeroSeasonalTag(),
             ),
+
+            // 2a. 3D Deda Mraz sa korpom domaćih proizvoda u desnom delu banera (15. dec – 15. jan)
+            if (width >= 1060)
+              Positioned(
+                right: isCompactDesktop ? 14 : 28,
+                bottom: isCompactDesktop ? 10 : 14,
+                child: HolidaySantaHeroMascot(
+                  size: isCompactDesktop ? 144 : 176,
+                ),
+              ),
 
             // 3. Višeslojni preliv za maksimalnu čitljivost teksta
             const Positioned.fill(

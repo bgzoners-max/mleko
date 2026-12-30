@@ -179,16 +179,15 @@ void main() {
       expect(isHolidaySeason(DateTime(2027, 1, 16)), isFalse);
     });
 
-    testWidgets('SantaHatLogoOverlay renders vector hat cleanly when active',
+    testWidgets('HolidaySantaHeaderBadge renders 3D Santa icon cleanly when active',
         (tester) async {
       await tester.pumpWidget(
         const MaterialApp(
           home: Scaffold(
             body: Center(
-              child: SantaHatLogoOverlay(
-                logoSize: 40,
+              child: HolidaySantaHeaderBadge(
+                size: 32,
                 forceShow: true,
-                child: SizedBox(width: 40, height: 40),
               ),
             ),
           ),

@@ -74,26 +74,24 @@ class HomeMobileAppBar extends StatelessWidget implements PreferredSizeWidget {
                   ),
                 ),
                 const SizedBox(width: 7),
-                SantaHatLogoOverlay(
-                  logoSize: 19,
-                  topOffset: -8.0,
-                  leftOffset: -5.0,
-                  child: Text(
-                    AppConstants.appName,
-                    maxLines: 1,
-                    style: AppFonts.display(
-                      isDark
-                          ? AmazonColors.darkTextPrimary
-                          : AmazonColors.textPrimary,
-                      fontSize: 18,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: -0.4,
-                      height: 1.15,
-                    ),
+                Text(
+                  AppConstants.appName,
+                  maxLines: 1,
+                  style: AppFonts.display(
+                    isDark
+                        ? AmazonColors.darkTextPrimary
+                        : AmazonColors.textPrimary,
+                    fontSize: 18,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: -0.4,
+                    height: 1.15,
                   ),
                 ),
-                const SizedBox(width: 6),
-                const BetaBadge(showInfoIcon: false),
+                const SizedBox(width: 5),
+                if (isHolidaySeason())
+                  const HolidaySantaHeaderBadge(size: 28)
+                else
+                  const BetaBadge(showInfoIcon: false),
               ],
             ),
           ),
